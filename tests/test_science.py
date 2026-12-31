@@ -99,3 +99,26 @@ def test_exact_evidence_match(query, expected):
     from scripts.retrieve import identify
 
     assert identify(query, {"io", "europa", "c-13"}) == expected
+
+
+@pytest.mark.parametrize(
+    "query,status,expected",
+    [
+        ("１３Ｃ", "matched", ["c-13"]),
+        ("C 13", "matched", ["c-13"]),
+        ("C–13", "matched", ["c-13"]),
+        ("C-12", "unknown", []),
+        ("compare Io and Deimos", "ambiguous", ["deimos", "io"]),
+        ("Demos", "suggestions", ["deimos"]),
+        ("Deioms", "suggestions", ["deimos"]),
+        ("Deimoss", "suggestions", ["deimos"]),
+        ("I", "unknown", []),
+    ],
+)
+def test_reviewer_search(query, status, expected):
+    from adiiva.research import resolve_science
+
+    assert resolve_science(query, {"io", "deimos", "c-13"}) == {
+        "status": status,
+        "topics": expected,
+    }

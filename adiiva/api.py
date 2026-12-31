@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 
 from . import jobs
 from .db import make_engine
-from .research import load_panel
+from .research import load_panel, resolve_science
 from .topics import resolve
 
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
@@ -84,6 +84,10 @@ def create_app(engine=None, token=None):
     @app.get("/v1/research", dependencies=protected)
     def research_topics():
         return {"topics": [entry["topic"] for entry in panel.values()]}
+
+    @app.get("/v1/research/search", dependencies=protected)
+    def search_evidence(q: Annotated[str, Query(min_length=1, max_length=140)]):
+        return resolve_science(q, panel)
 
     @app.get("/v1/research/{topic}", dependencies=protected)
     def research_topic(topic: str):

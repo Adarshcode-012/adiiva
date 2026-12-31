@@ -179,3 +179,17 @@ The timing covers a single local model request after startup. There were 240 cal
 MiniLM retrieved the correct row first on 57/60 queries and within five on 59/60. It ranked Deimos second, Io third and Umbriel seventeenth. Exact name and isotope matching found 60/60. The templated queries include the canonical identifier, so this favors exact matching. For the current workload use exact identifiers and deterministic arithmetic. Test aliases, misspellings and unfamiliar topics separately before training a retriever. The 60 cases share just two sources with repetitive question forms. Reusing them for tuning and evaluation would exaggerate performance. No fine-tuning or cloud training was performed.
 
 The remaining phase gate requires broader topic classes, independent sources, and evaluation of generated facts on all seven criteria. The research panel cannot clear that gate.
+
+### Search challenges
+
+The retrieval command also runs 150 generated probes. The same 60 topics appear again, so these are development regressions. They do not measure performance on new subjects. The reviewer-only GET /v1/research/search?q=13C route uses normalization and returns lowercase topic keys for the detail route. A suggestion requires an explicit choice.
+
+| Probe | Count | Normalized search | Unconditional MiniLM top result |
+|---|---:|---|---|
+| Mass before element, such as 13C | 30 | 30 matched | 15 correct |
+| Space between symbol and mass | 30 | 30 matched | 30 correct |
+| Delete second letter of moon name | 30 | 26 useful suggestions, 4 unknown | 1 correct |
+| Two named moons | 30 | 30 ambiguous | Always chose one |
+| Mass 999 outside the panel | 30 | 30 unknown | Always chose one |
+
+Literal matching abstained on all 150. The MiniLM baseline always selects a row by design. Its behavior on two-name and missing queries tests the cost of forcing a choice. No abstention threshold was tuned. Normalized search protects numbers and offers single-edit suggestions only for longer alphabetic names. Short names and missing masses require exact resolution. A single clear identifier in an otherwise complex question does not establish user intent.
