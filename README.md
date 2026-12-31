@@ -121,3 +121,23 @@ uv run python -m scripts.compare_writers .local/models --server $env:LLAMA_SERVE
 Omit --live to use the offline fixture. Each run freezes the packet before invoking the writers and keeps the experiments out of PostgreSQL. The models receive the same tightly specified sentence pattern, with a choice between longer and less time. Five seeds measure wording stability on one example. Each trial assumes an empty catalogue for novelty. Repetition across trials does not create new claims. Elapsed times cover rendering or local HTTP inference plus checks. They exclude model startup, download and evidence retrieval. With five runs p95 is the slowest sample.
 
 A second probe asks which period is longer and exchanges A and B. It constrains the answer to a letter and scores both orders against the numeric evidence. Always selecting one position fails the pair. Neither probe estimates general factuality. Compare each model's raw responses and reasons before attributing a failure to factual error. A true observation can still miss the comparison or fall outside the grammar.
+
+### Decision from the live Venus run
+
+The two source adapters agreed on the two periods. All three writers received equivalent measurements. Each gate below counts passes out of five trials. Unknown and rejected outputs are both excluded from the pass count. The full run records a state per gate.
+
+| Writer | Standalone | Safe | Age | Neutral | Contrast | Supported | Fresh | All | p50 ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Template | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 0.048 | 0.201 |
+| SmolLM2 360M Q4_K_M | 0 | 0 | 0 | 0 | 4 | 0 | 5 | 0 | 1154 | 1213 |
+| Qwen2.5 0.5B Q4_K_M | 3 | 3 | 3 | 3 | 4 | 0 | 5 | 0 | 1242 | 1749 |
+
+SmolLM2 missed the comparison in all five trials. Qwen retained a placeholder once, gave both numbers without the required comparison once and reversed the inequality three times. The second Qwen output had the right numbers but failed the narrow sentence policy. Three reversals cleared every style gate. An independent numeric check caught each of them. In the separate order probe both models returned A twice, giving one correct answer per model.
+
+Keep the deterministic renderer for this relation. The grammar favors template wording by construction and these trials share a single topic. The evidence supports a decision about this path only. The experiment incurred zero provider spend. Local CPU time has not been converted to money.
+
+### Verification and remaining scope
+
+The clean source export passed 67 tests on PostgreSQL 16. The live HTTP test ran separately with the two restricted database logins. Fresh and repeated delivery, withdrawal and restart were checked on local clusters. Negative permission tests confirmed that the API could not insert claims or publication links and the worker could not insert seen records or receipts. The Docker image and public hosting remain unverified.
+
+The next evaluation needs grouped, independent topics and more source adapters. Keep derived examples and paraphrases with their parent topic. Compare full passages with a section-aware selector and a learned selector on a frozen validation panel before making claims about yield, safety, recall or throughput. No paid provider or hosted safety service is part of these experiments.
