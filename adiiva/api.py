@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from . import jobs
+from . import domains, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
 from .topics import resolve
@@ -46,7 +46,7 @@ def create_app(engine=None, token=None):
     token = token or os.environ["REVIEW_TOKEN"]
     if len(token) < 24 or not token.isascii():
         raise ValueError("Use a random ASCII review token of at least 24 characters")
-    app = FastAPI(title="ADIIVA · Venus catalogue", version="0.1.0")
+    app = FastAPI(title="ADIIVA · Verified facts", version="0.1.0")
 
     def reviewer(credentials: Annotated[HTTPAuthorizationCredentials, Depends(auth)]):
         if not secrets.compare_digest(credentials.credentials.encode(), token.encode()):
@@ -98,8 +98,11 @@ def create_app(engine=None, token=None):
 
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
-        if resolve(data.topic, fuzzy=False).topic != 1:
-            raise HTTPException(422, "Only Venus has a verified generator")
+        topic = resolve(data.topic, fuzzy=False).topic
+        if topic != 1 and (topic not in domains.RULES or data.mode != "live"):
+            raise HTTPException(
+                422, "Choose a supported topic and live mode. Fixtures cover Venus only."
+            )
         with engine.begin() as c:
             return {"job_id": jobs.enqueue(c, key, data.topic, data.mode)}
 

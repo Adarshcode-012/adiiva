@@ -16,6 +16,35 @@ ALIASES = {
 }
 
 
+LABELS.update(
+    {
+        5: "Octopus",
+        6: "Cow",
+        7: "Volcanoes",
+        8: "Lake Baikal",
+        9: "Wright brothers",
+        10: "Apollo 11",
+        11: "Moon",
+        40: "Animals",
+        41: "Geography",
+        42: "History",
+    }
+)
+ALIASES.update({label.casefold(): key for key, label in LABELS.items() if key >= 5})
+ALIASES.update(
+    {
+        "octopuses": 5,
+        "cows": 6,
+        "volcano": 7,
+        "baikal": 8,
+        "the wright brothers": 9,
+        "the moon": 11,
+        "earth's moon": 11,
+        "apollo eleven": 10,
+    }
+)
+
+
 @dataclass(frozen=True)
 class Resolution:
     topic: int | None = None

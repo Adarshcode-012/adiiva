@@ -1,12 +1,14 @@
 import logging
 import time
+from functools import partial
 from uuid import uuid4
 
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import evidence, quality, venus
+from . import domains, evidence, quality, venus
 from .db import make_engine
+from .topics import resolve
 
 MAX_ATTEMPTS = 3
 logger = logging.getLogger(__name__)
@@ -91,6 +93,8 @@ def reserve(engine):
 
 
 def run(engine, job):
+    topic = resolve(job["input"], fuzzy=False).topic
+    rule = domains.RULES.get(topic)
     if job["mode"] == "replay":
         with engine.connect() as conn:
             parent = conn.exec_driver_sql(
@@ -102,7 +106,8 @@ def run(engine, job):
                 for obs in source["observations"]:
                     obs["unit"] = "Earth days"
                 source["legacy"] = True
-        candidate = venus.evaluate(parent["candidate"]["text"], snap)
+        evaluate = venus.evaluate if not rule else partial(domains.evaluate, rule)
+        candidate = evaluate(parent["candidate"]["text"], snap)
         previous = parent["candidate"]
         quality.record(
             candidate,
@@ -110,6 +115,11 @@ def run(engine, job):
                 "new", "unseen" if previous["checks"]["new"] else "existing"
             ),
         )
+    elif rule:
+        if job["mode"] != "live":
+            raise evidence.EvidenceError("Live sources required")
+        snap = domains.collect(rule)
+        candidate = domains.evaluate(rule, rule.render(), snap)
     else:
         snap = evidence.collect(job["mode"])
         evidence.verify_origin(snap, job["mode"])
@@ -117,31 +127,31 @@ def run(engine, job):
     return {
         "candidate": candidate,
         "evidence": snap,
-        "version": venus.VERSION,
-        "controls": venus.controls(snap),
+        "version": domains.VERSION if rule else venus.VERSION,
+        "controls": domains.controls(rule, snap) if rule else venus.controls(snap),
         "provider_calls": 0,
         "source_requests": 2 if job["mode"] == "live" else 0,
         "api_usd": 0,
         "compute_usd": None,
-        "formula": "243 Earth days > 225 Earth days",
+        "formula": rule.pattern if rule else "243 Earth days > 225 Earth days",
     }
 
 
-def publish(conn, job_id, report):
+def publish(conn, job_id, report, topic):
+    rule = domains.RULES.get(topic)
+    signature = rule.signature if rule else venus.CLAIM
     sql = conn.exec_driver_sql
     sql("SELECT pg_advisory_xact_lock(17,2)")
-    found = sql("SELECT claim_id,active FROM claims WHERE signature=%s", (venus.CLAIM,)).first()
+    found = sql("SELECT claim_id,active FROM claims WHERE signature=%s", (signature,)).first()
     candidate = report["candidate"]
     novelty = "unseen" if not found else ("existing" if found.active else "withdrawn")
     quality.record(candidate, novelty)
     controls = report["controls"]
-    verified = venus.evaluate(candidate["text"], report["evidence"])
+    evaluate = partial(domains.evaluate, rule) if rule else venus.evaluate
+    control = partial(domains.controls, rule) if rule else venus.controls
+    verified = evaluate(candidate["text"], report["evidence"])
     quality.record(verified, novelty)
-    if (
-        not controls["cleared"]
-        or controls != venus.controls(report["evidence"])
-        or verified != candidate
-    ):
+    if not controls["cleared"] or controls != control(report["evidence"]) or verified != candidate:
         decision = "held"
     elif candidate["first_failure"] not in (None, "new"):
         decision = "rejected"
@@ -162,14 +172,19 @@ def publish(conn, job_id, report):
         return {"decision": decision, "batch_id": batch}
     claim = sql(
         """INSERT INTO claims(claim_id,age_band,risk,sentence,signature)
-        VALUES(new_claim_id(1),3,0,%s,%s) RETURNING claim_id""",
-        (candidate["text"], venus.CLAIM),
+        VALUES(new_claim_id(%s),3,0,%s,%s) RETURNING claim_id""",
+        (topic, candidate["text"], signature),
     ).scalar_one()
     sql(
         "INSERT INTO publishable_claims(claim_id,candidate_id,batch_id) VALUES(%s,%s,%s)",
         (claim, cid, batch),
     )
-    sql("INSERT INTO topic_claims VALUES(1,1,%s),(2,1,%s)", (claim, claim))
+    for link in (topic, rule.group if rule else 2):
+        sql(
+            """INSERT INTO topic_claims(topic_id,rank,claim_id)
+            SELECT %s,coalesce(max(rank),0)+1,%s FROM topic_claims WHERE topic_id=%s""",
+            (link, claim, link),
+        )
     return {"decision": "kept", "claim_id": claim}
 
 
@@ -177,13 +192,14 @@ def finish(engine, job, report=None, error=None):
     with engine.begin() as conn:
         sql = conn.exec_driver_sql
         args = (job["id"], job["attempts"])
-        mode = sql(
-            """SELECT mode FROM jobs WHERE id=%s AND attempts=%s AND status='running'
+        locked = sql(
+            """SELECT mode,input FROM jobs WHERE id=%s AND attempts=%s AND status='running'
                         AND lease_until>now() FOR UPDATE""",
             args,
-        ).scalar()
-        if mode is None:
+        ).first()
+        if not locked:
             return False
+        mode = locked.mode
         if error:
             status = "queued" if job["attempts"] < MAX_ATTEMPTS else "failed"
         else:
@@ -191,8 +207,12 @@ def finish(engine, job, report=None, error=None):
             if mode == "replay":
                 report["decision"] = "replay"
             else:
-                evidence.verify_origin(report["evidence"], mode)
-                report.update(publish(conn, job["id"], report))
+                topic = resolve(locked.input, fuzzy=False).topic
+                if topic == 1:
+                    evidence.verify_origin(report["evidence"], mode)
+                elif topic not in domains.RULES or mode != "live":
+                    raise evidence.EvidenceError("Invalid topic")
+                report.update(publish(conn, job["id"], report, topic))
         sql(
             """UPDATE jobs SET status=%s, report=%s, error=%s,lease_until=NULL,
             ready_at=now()+interval '2 seconds' * attempts WHERE id=%s""",

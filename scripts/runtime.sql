@@ -9,6 +9,7 @@ GRANT UPDATE (rank) ON topic_claims TO adiiva_api;
 
 GRANT UPDATE ON jobs TO adiiva_worker;
 GRANT SELECT, INSERT, UPDATE ON attempts, topic_fill TO adiiva_worker;
+GRANT SELECT ON topic_claims TO adiiva_worker;
 GRANT INSERT ON claims, topic_claims, publishable_claims TO adiiva_worker;
 GRANT INSERT, SELECT ON verification_batches, candidates TO adiiva_worker;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO adiiva_worker;

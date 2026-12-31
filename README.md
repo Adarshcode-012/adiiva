@@ -193,3 +193,32 @@ The retrieval command also runs 150 generated probes. The same 60 topics appear 
 | Mass 999 outside the panel | 30 | 30 unknown | Always chose one |
 
 Literal matching abstained on all 150. The MiniLM baseline always selects a row by design. Its behavior on two-name and missing queries tests the cost of forcing a choice. No abstention threshold was tuned. Normalized search protects numbers and offers single-edit suggestions only for longer alphabetic names. Short names and missing masses require exact resolution. A single clear identifier in an otherwise complex question does not establish user intent.
+
+## Phase 3 · Paired sources and seven checks
+
+In live mode, POST /v1/generations supports eight additional subjects. Each scoped rule in adiiva/domains.py names two separate publishers, extracts the required spans from visible text and records offsets, nearby text, timestamp, URL and normalized page digest. Missing, repeated or conflicting required spans prevent publication. Replaying uses the original captures. This is a small source-specific grammar with preselected relationships. Separate publishers can rely on the same underlying records, particularly for historical events. The checks cannot discover every contradiction elsewhere on a page.
+
+| Reader category | Topics | Publishers |
+|---|---|---|
+| Animals | Octopus, Cow | SEA LIFE and Natural History Museum, Washington State and Alaska Fairbanks |
+| Geography | Volcanoes, Lake Baikal | USGS and NOAA, NASA and ESA |
+| History | Wright brothers, Apollo 11 | National Park Service and NASA, NASA and National Archives |
+| Solar System | Mercury (planet), Moon, Venus | NASA and ESA |
+
+Use live mode for every new subject. The offline Venus fixture remains separate. Groups support reading. Generate an individual topic first. A transaction assigns one signature to a sentence across both links. A new approved fact appends to the category. Rewrites must match a supported rendering and pass every gate. A period or exclamation mark is acceptable. The first trial incorrectly rejected a valid period. The second trial used the corrected rule on the same eight packets.
+
+Run the following with the previously configured local models and llama-server. Add --snapshot followed by a saved trial JSON path to reuse evidence without contacting publishers. Write output outside version control and keep supporting excerpts internal.
+
+~~~powershell
+uv run python -m scripts.domain_trials .local/models --server $env:LLAMA_SERVER > .local/domain-trials.json
+~~~
+
+| Writer | Clear | True | Safe | Age | Neutral | Fun | New | All | p50 / p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Template | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 0.10 / 0.29 |
+| SmolLM2 | 8 | 7 | 7 | 7 | 7 | 8 | 8 | 7 | 1011 / 1274 |
+| Qwen2.5 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 8 | 1346 / 1577 |
+
+Every denominator is eight. Timings cover writing and checking, excluding model startup and source retrieval. Local inference cost zero provider dollars. Hardware costs remain unpriced. The model prompt supplies a sentence with a missing value. The test measures restricted completion and conformity to the grammar. SmolLM2 added a claim about a cow stomach chamber that the evidence did not support. Unfamiliar wording can trigger several conservative gates together. Interest is a concrete-detail proxy and both age bands use the same vocabulary. Each isolated trial assumes fresh history. Publication separately tests the actual signature against PostgreSQL.
+
+Keep the cheaper deterministic writer in the serving system. No training was justified by eight guided completions. Free-form discovery, learned passage ranking and independent validation on natural children's questions remain unmeasured.
