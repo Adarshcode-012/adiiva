@@ -112,3 +112,51 @@ def test_ambiguous_topic_does_not_consume_history(engine, api):
         assert (
             api.post("/v1/generations", headers=headers(), json={"topic": topic}).status_code == 422
         )
+
+
+def seed_ranked_topic(engine):
+    with engine.begin() as c:
+        c.exec_driver_sql("""
+        INSERT INTO verification_batches(batch_id,state) VALUES (100,'cleared');
+        INSERT INTO candidates(candidate_id,batch_id,origin,approved)
+        SELECT n,100,'live',true FROM generate_series(1,16) n;
+        INSERT INTO claims(claim_id,age_band,risk,sentence,active,expires_at)
+        SELECT n, CASE n WHEN 1 THEN 1 WHEN 2 THEN 2 ELSE 3 END,
+          CASE n WHEN 3 THEN 1 WHEN 4 THEN 2 ELSE 0 END, 'Test ' || n,
+          n!=5, CASE WHEN n=6 THEN now()-interval '1 minute' END
+        FROM generate_series(1,16) n;
+        INSERT INTO publishable_claims(claim_id,candidate_id,batch_id)
+        SELECT n,n,100 FROM generate_series(1,16) n;
+        INSERT INTO topic_claims SELECT 1,n,n FROM generate_series(1,16) n;""")
+
+
+def test_rank_filter_and_exhaustion(engine, api):
+    seed_ranked_topic(engine)
+    young = request()
+    older = dict(request(), band="9-12", safety="standard")
+
+    def ids(payload):
+        response = api.post("/v1/fetch", json=payload)
+        assert response.status_code == 200
+        return [f["claim_id"] for f in response.json()["facts"]]
+
+    assert ids(young) == [1, *range(7, 16)]
+    assert ids(dict(young, request_id=key())) == [16]
+    assert ids(dict(young, request_id=key())) == []
+    assert ids(older) == [2, 3, *range(7, 15)]
+    with engine.begin() as c:
+        c.exec_driver_sql("UPDATE claims SET approved_version=2 WHERE claim_id=1")
+        c.exec_driver_sql("UPDATE claims SET expires_at=now() WHERE claim_id=7")
+        c.exec_driver_sql("DELETE FROM topic_claims WHERE claim_id=8")
+    assert ids(young) == list(range(9, 16))
+    assert ids(dict(young, request_id=key())) == []
+
+
+def test_reviewer_key_and_job_limits(api, engine):
+    job, _ = publish(api, engine)
+    assert api.get(f"/v1/jobs/{job}").status_code == 401
+    assert api.get(f"/v1/jobs/{job}", headers={"Authorization": "Bearer wrong"}).status_code == 403
+    path = f"/v1/runs/{job}/replay"
+    for _ in range(19):
+        assert api.post(path, headers=headers()).status_code == 202
+    assert api.post(path, headers=headers()).status_code == 429
