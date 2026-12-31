@@ -1,6 +1,10 @@
 # ADIIVA | Verified facts
 
-This repository exercises one complete path through the catalogue. A worker compares two physical periods for Venus. A reader sees the approved sentence through either Venus or Solar System. A reviewer can inspect evidence, replay the decision or withdraw the claim. Use synthetic reader UUIDs only.
+[Open the local library](http://127.0.0.1:8765/) after starting the API. Ten English subjects have bounded two-source generators. Five categories link facts across subjects. Use synthetic reader UUIDs only.
+
+**First walkthrough.** A fresh installation starts empty. Choose Reviewer and paste the token from the local file described below. Select Octopus and Live sources, then generate. Inspect the two links, hover over a check for its reason, download the audit JSON or replay. Switch to Reader and fetch Octopus as reader A. Try Animals with the same reader, then change to reader B. Try Mercury to select a sense. To prefill everything, generate each of the ten subjects in Reviewer. Unsupported names, including fictional and living-person subjects, never trigger arbitrary retrieval. Use the authenticated API reference for withdrawal, research panels, erasure and cleanup. The browser stores synthetic IDs in session storage and keeps the token in page memory until the tab reloads.
+
+**Release status.** A working local prototype with $0 provider spend. The measured limits, restricted subject coverage, lack of independent population labels, and absence of a verified public host remain material. Earlier sections record interim experiments. The Phase 5 section reports the final writer and load measurements.
 
 ## Run locally
 
@@ -13,7 +17,7 @@ uv run python scripts/local.py
 
 The launcher initializes PostgreSQL on loopback port 55431, applies Alembic migrations, and starts a worker and the API. Open [interactive API docs](http://127.0.0.1:8765/docs). The reviewer bearer token is in the ignored file `.local/8765/review.token`. In Swagger's Authorize dialog enter the token without the Bearer prefix. Do not share that file or the database password. Stop with Ctrl+C or create `.local/8765/stop`. Restart with the same command to reuse the database. This is persistent local storage while the host is available. There is no hosted public endpoint or boot service.
 
-From a second terminal run the smoke test. Use a separate port and DB port for destructive withdrawal exercises. Never withdraw the only example on a demo instance you intend to keep using.
+From a second terminal run the smoke test. Use a separate port and DB port for destructive withdrawal exercises. Never withdraw a claim on a demo instance you intend to keep using.
 
 ~~~powershell
 uv run python scripts/smoke.py --live
@@ -50,7 +54,7 @@ uv run ruff format --check .
 
 ## HTTP contract
 
-- POST /v1/generations with a reviewer token, a UUID Idempotency-Key header and `{"topic":"Venus","mode":"live"}`. Fixture mode is the offline default. Poll GET /v1/jobs/{id} with the token. Only Venus generation is supported. The cap is 20 new jobs per minute for the local demo.
+- POST /v1/generations with a reviewer token, a UUID Idempotency-Key header and `{"topic":"Venus","mode":"live"}`. Fixture mode is the offline default. Poll GET /v1/jobs/{id} with the token. Live mode supports the ten subjects below. Only Venus supports offline fixtures. The cap is 20 new jobs per minute for the local demo.
 - POST /v1/runs/{id}/replay with a token and fresh Idempotency-Key recomputes the sentence decision from stored evidence. The original novelty result is historical. It makes no network request and cannot publish.
 - POST /v1/fetch with a JSON body as below. Use a fresh request_id for each new delivery. Reusing a receipt is a retry. Changing the topic, age, limit or safety of an issued receipt returns 409. Unknown topics return an empty result immediately.
 - POST /v1/admin/claims/{id}/withdraw takes a reviewer token and `{"reason":"Source correction"}`. The first reason and timestamp persist. Re-running generation cannot revive a withdrawn signature. The historical reviewer report remains intact.
@@ -80,7 +84,7 @@ uv run ruff format --check .
 
 ## Phase 2 · Verification decisions
 
-The API resolves English labels locally. An ambiguous Mercury request returns two choices before any receipt is written. Only Venus has a generator. The two Mercury senses have no seed facts. Exact aliases can start a job, while a cautious trigram fallback is confined to reads. Its thresholds are initial heuristics.
+The API resolves English labels locally. An ambiguous Mercury request returns two choices before any receipt is written. Mercury (planet) has a live generator. Mercury (element) currently returns an empty catalogue. Exact aliases can start a job, while a cautious trigram fallback is confined to reads. Its thresholds are initial heuristics.
 
 Trace a decision from a reviewer job to the reader as follows.
 

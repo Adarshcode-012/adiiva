@@ -249,3 +249,17 @@ def test_receipt_expiry(engine, api):
     old = str(UUID(int=UUID(value).int - (3600000 << 80)))
     assert api.post("/v1/fetch", json=dict(data, request_id=old)).status_code == 410
     assert api.post("/v1/fetch", json=dict(data, request_id=key())).json()["facts"] == []
+
+
+def test_library(api):
+    page = api.get("/")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert TOKEN not in page.text
+    assert "Reviewer" in page.text and "Reader" in page.text
+    assert api.get("/v1/research/search", params={"q": "13C"}).status_code == 401
+    assert (
+        api.post(
+            "/v1/generations", headers=headers(), json={"topic": "cattle", "mode": "live"}
+        ).status_code
+        == 202
+    )
