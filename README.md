@@ -25,6 +25,17 @@ uv run python scripts/smoke.py --port 8766 --live --withdraw
 
 To run against an existing dedicated empty database set DATABASE_URL to a PostgreSQL URL and REVIEW_TOKEN to an unpredictable ASCII secret of at least 24 characters. Apply `uv run alembic upgrade head`. Run `uv run python -m adiiva.jobs` and `uv run uvicorn adiiva.api:create_app --factory` in separate processes. For managed hosting keep migration privileges separate from runtime roles, use TLS, restrict access, add backups and check database durability. The local launcher role owns its cluster and is only for development.
 
+### Hosted demo configuration
+
+For a private Railway demo, create a persistent [PostgreSQL service](https://docs.railway.com/databases/postgresql) with backups, then deploy two services from the same Dockerfile. Use the private database URL through DATABASE_URL on both. Give REVIEW_TOKEN only to the API. Store the values in service secrets. Do not copy a development cluster into an image.
+
+- Run `alembic upgrade head` once with the migration role before starting the services. Use a new database and keep migrations separate from the worker. Verify the schema before rollout.
+- Let the API use the image default command and configure `/health` as its [deployment health check](https://docs.railway.com/guides/healthchecks).
+- Set the private worker start command to `python -m adiiva.jobs`. It needs no public port. Start one replica and disable sleeping for both services.
+- Restrict the demo to reviewers. Run the HTTP checks against the new host, restart the services and confirm the same job can be retrieved. Restore a backup into a separate database before relying on it. Keep a public launch gated on identity protection and rate limiting.
+
+The image excludes tests, model files, local state and credentials. The verified environment is native Windows with PostgreSQL. A container build and remote deployment still require verification.
+
 ## Reproduce the tests
 
 Set TEST_DATABASE_URL to a disposable PostgreSQL database with schema creation privileges. The suite creates a random schema for each integration test and removes that schema afterwards. On a running local instance you can use a separate database or let the tests isolate schemas on the local development cluster.
