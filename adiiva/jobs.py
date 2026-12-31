@@ -112,6 +112,7 @@ def run(engine, job):
         )
     else:
         snap = evidence.collect(job["mode"])
+        evidence.verify_origin(snap, job["mode"])
         candidate = venus.generate(snap)
     return {
         "candidate": candidate,
@@ -136,7 +137,11 @@ def publish(conn, job_id, report):
     controls = report["controls"]
     verified = venus.evaluate(candidate["text"], report["evidence"])
     quality.record(verified, novelty)
-    if not controls["cleared"] or verified != candidate:
+    if (
+        not controls["cleared"]
+        or controls != venus.controls(report["evidence"])
+        or verified != candidate
+    ):
         decision = "held"
     elif candidate["first_failure"] not in (None, "new"):
         decision = "rejected"
@@ -172,19 +177,21 @@ def finish(engine, job, report=None, error=None):
     with engine.begin() as conn:
         sql = conn.exec_driver_sql
         args = (job["id"], job["attempts"])
-        if not sql(
-            """SELECT 1 FROM jobs WHERE id=%s AND attempts=%s AND status='running'
+        mode = sql(
+            """SELECT mode FROM jobs WHERE id=%s AND attempts=%s AND status='running'
                         AND lease_until>now() FOR UPDATE""",
             args,
-        ).first():
+        ).scalar()
+        if mode is None:
             return False
         if error:
             status = "queued" if job["attempts"] < MAX_ATTEMPTS else "failed"
         else:
             status = "complete"
-            if job["mode"] == "replay":
+            if mode == "replay":
                 report["decision"] = "replay"
             else:
+                evidence.verify_origin(report["evidence"], mode)
                 report.update(publish(conn, job["id"], report))
         sql(
             """UPDATE jobs SET status=%s, report=%s, error=%s,lease_until=NULL,

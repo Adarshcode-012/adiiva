@@ -96,3 +96,35 @@ def test_reconstruct_approved_fact(engine):
     assert verified == report["candidate"]
     assert all(verified["checks"].values())
     assert report["api_usd"] == cost == 0 and report["compute_usd"] is None
+
+
+def test_replayed_fixture_cannot_be_used_as_live_evidence(engine, monkeypatch):
+    submit(engine, "live")
+    monkeypatch.setattr(jobs.evidence, "collect", lambda _: jobs.evidence.fixture())
+    assert jobs.process_one(engine)
+    with engine.connect() as c:
+        assert c.exec_driver_sql("SELECT status,error FROM jobs").one() == (
+            "queued",
+            "EvidenceError",
+        )
+        assert c.exec_driver_sql("SELECT count(*) FROM claims").scalar_one() == 0
+
+
+def test_tampered_control_report(engine):
+    submit(engine)
+    job = jobs.reserve(engine)
+    report = jobs.run(engine, job)
+    report["controls"]["reversal"] = "supported"
+    assert jobs.finish(engine, job, report)
+    assert report["decision"] == "held"
+
+
+def test_replay_mode_cannot_be_changed_by_worker(engine):
+    parent = submit(engine)
+    jobs.process_one(engine)
+    with engine.begin() as c:
+        jobs.enqueue(c, uuid4(), "venus", "replay", parent)
+    job = jobs.reserve(engine)
+    report = jobs.run(engine, job)
+    assert jobs.finish(engine, dict(job, mode="fixture"), report)
+    assert report["decision"] == "replay"

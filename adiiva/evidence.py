@@ -97,20 +97,42 @@ def validate(record: dict) -> None:
             raise EvidenceError("Invalid quote")
 
 
+def verify_origin(snapshots: list[dict], mode: str) -> None:
+    if mode == "fixture":
+        if snapshots != fixture():
+            raise EvidenceError("Unexpected fixture")
+    elif mode == "live":
+        for record in snapshots:
+            if (
+                record.get("legacy")
+                or not record.get("retrieved_at")
+                or not re.fullmatch("[0-9a-f]{64}", record["revision"])
+                or "anchor" not in record
+            ):
+                raise EvidenceError("Unanchored live input")
+            validate(record)
+    else:
+        raise EvidenceError("Cannot publish replay evidence")
+
+
+def fixture() -> list[dict]:
+    return [
+        {
+            "source": name,
+            "url": url,
+            "revision": "venus-fixture-v1",
+            "observations": [
+                {"attribute": "rotation", "days": 243, "unit": "Earth days"},
+                {"attribute": "orbit", "days": 225, "unit": "Earth days"},
+            ],
+        }
+        for name, (url, _) in SOURCES.items()
+    ]
+
+
 def collect(mode: str) -> list[dict]:
     if mode == "fixture":
-        return [
-            {
-                "source": name,
-                "url": url,
-                "revision": "venus-fixture-v1",
-                "observations": [
-                    {"attribute": "rotation", "days": 243, "unit": "Earth days"},
-                    {"attribute": "orbit", "days": 225, "unit": "Earth days"},
-                ],
-            }
-            for name, (url, _) in SOURCES.items()
-        ]
+        return fixture()
     if mode != "live":
         raise ValueError("Unknown evidence mode")
     with httpx.Client(
