@@ -23,7 +23,7 @@ uv run python scripts/smoke.py
 uv run python scripts/smoke.py --port 8766 --live --withdraw
 ~~~
 
-To run against an existing dedicated empty database set DATABASE_URL to a PostgreSQL URL and REVIEW_TOKEN to an unpredictable ASCII secret of at least 24 characters. Apply `uv run alembic upgrade head`. Run `uv run python -m adiiva.jobs` and `uv run uvicorn adiiva.api:create_app --factory` in separate processes. For managed hosting keep migration privileges separate from runtime roles, use TLS, restrict access, add backups and check database durability. The local launcher role owns its cluster and is only for development.
+To run against an existing dedicated empty database set DATABASE_URL to a PostgreSQL URL and REVIEW_TOKEN to an unpredictable ASCII secret of at least 24 characters. Apply `uv run alembic upgrade head`. Run `uv run python -m adiiva.jobs` and `uv run uvicorn adiiva.api:create_app --factory` in separate processes. For managed hosting keep migration privileges separate from runtime roles, use TLS, restrict access, add backups and check database durability. The local launcher uses the owner for provisioning and migrations. It creates two login roles and applies scripts/runtime.sql on its own cluster. The API can queue work, deliver facts and withdraw them. The worker can publish but cannot read or write reader history. The API has a column grant on topic rank for row locking. The two roles are a development baseline. Only the API receives the reviewer token. Keep .local private, including all three database passwords.
 
 ### Hosted demo configuration
 

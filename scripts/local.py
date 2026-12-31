@@ -9,6 +9,9 @@ import sys
 import time
 from pathlib import Path
 
+import psycopg
+from psycopg import sql
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -18,6 +21,22 @@ def secret(path):
             stream.write(secrets.token_hex(32) + "\n")
         path.chmod(0o600)
     return path.read_text().strip()
+
+
+def runtime_urls(home, admin, port):
+    urls = {}
+    with psycopg.connect(admin) as db:
+        for name in ("adiiva_api", "adiiva_worker"):
+            password = secret(home / f"{name}.password")
+            if not db.execute("SELECT 1 FROM pg_roles WHERE rolname=%s", (name,)).fetchone():
+                db.execute(
+                    sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+                        sql.Identifier(name), sql.Literal(password)
+                    )
+                )
+            urls[name] = f"postgresql://{name}:{password}@127.0.0.1:{port}/postgres"
+        db.execute((ROOT / "scripts/runtime.sql").read_text(encoding="utf-8"))
+    return urls
 
 
 def main():
@@ -45,7 +64,7 @@ def main():
     env = dict(
         os.environ, DATABASE_URL=f"postgresql://adiiva:{pw}@127.0.0.1:{args.db_port}/postgres"
     )
-    env["REVIEW_TOKEN"] = secret(home / "review.token")
+    token = secret(home / "review.token")
     if not (home / "db" / "PG_VERSION").exists():
         pg(
             "initdb",
@@ -72,6 +91,7 @@ def main():
         subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"], env=env, check=True, cwd=ROOT
         )
+        urls = runtime_urls(home, env["DATABASE_URL"], args.db_port)
         for command in [
             ("adiiva.jobs",),
             (
@@ -84,6 +104,12 @@ def main():
                 str(args.port),
             ),
         ]:
+            if command[0] == "adiiva.jobs":
+                env["DATABASE_URL"] = urls["adiiva_worker"]
+                env.pop("REVIEW_TOKEN", None)
+            else:
+                env["DATABASE_URL"] = urls["adiiva_api"]
+                env["REVIEW_TOKEN"] = token
             children.append(subprocess.Popen([sys.executable, "-m", *command], cwd=ROOT, env=env))
         while not stop.exists():
             if any(proc.poll() is not None for proc in children):
