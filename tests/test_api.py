@@ -1,0 +1,96 @@
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from adiiva import jobs
+from adiiva.api import create_app
+
+TOKEN = "local-integration-test-token"
+
+
+def key():
+    return str(uuid4())
+
+
+def headers():
+    return {"Authorization": f"Bearer {TOKEN}", "Idempotency-Key": key()}
+
+
+def request(topic="Venus"):
+    return {
+        "reader_id": key(),
+        "request_id": key(),
+        "topic": topic,
+        "band": "6-8",
+        "safety": "strict",
+    }
+
+
+@pytest.fixture
+def api(engine):
+    with TestClient(create_app(engine, TOKEN)) as client:
+        yield client
+
+
+def publish(api, engine):
+    response = api.post("/v1/generations", headers=headers(), json={"topic": "Venus"})
+    assert response.status_code == 202
+    assert jobs.process_one(engine)
+    job = response.json()["job_id"]
+    result = api.get(f"/v1/jobs/{job}", headers=headers()).json()
+    assert result["report"]["decision"] == "kept"
+    assert result["ledger"][0]["outcome"] == "complete"
+    return job, result["report"]["claim_id"]
+
+
+def test_delivery_and_withdrawal(engine, api):
+    job, claim = publish(api, engine)
+    first = request()
+
+    def read(data):
+        result = api.post("/v1/fetch", json=data)
+        assert result.status_code == 200
+        return result.json()["facts"]
+
+    fact = read(first)
+    assert len(fact) == 1 and fact[0]["claim_id"] == claim
+    assert read(first) == fact
+    assert not read(dict(first, request_id=key(), topic="Solar System", band="9-12"))
+    assert read(request("Solar System")) == fact
+    assert api.post("/v1/fetch", json=dict(first, limit=1)).status_code == 409
+    replay = api.post(f"/v1/runs/{job}/replay", headers=headers()).json()["job_id"]
+    assert jobs.process_one(engine)
+    report = api.get(f"/v1/jobs/{replay}", headers=headers()).json()["report"]
+    assert report["decision"] == "replay" and report["source_requests"] == 0
+    path = f"/v1/admin/claims/{claim}/withdraw"
+    assert api.post(path, json={"reason": "test"}).status_code in (401, 403)
+    assert api.post(path, headers=headers(), json={"reason": "test"}).status_code == 200
+    assert not read(first) and not read(request())
+    with engine.connect() as c:
+        assert c.exec_driver_sql("SELECT withdrawn_reason FROM claims").scalar_one() == "test"
+
+
+def test_races(api, engine):
+    publish(api, engine)
+    a = request()
+
+    def count(i):
+        res = api.post(
+            "/v1/fetch", json=dict(a, request_id=key(), topic=["Venus", "solar system"][i % 2])
+        )
+        return len(res.json()["facts"])
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sum(pool.map(count, range(8))) == 1
+
+
+def test_input_boundaries(api):
+    assert api.get("/health").status_code == 200
+    assert api.post("/v1/generations", json={"topic": "Venus"}).status_code in (401, 403)
+    assert (
+        api.post("/v1/generations", headers=headers(), json={"topic": "unknown"}).status_code == 422
+    )
+    assert api.post("/v1/fetch", json=request("other")).json()["status"] == "unknown_topic"
+    assert api.post("/v1/fetch", json=dict(request(), limit=11)).status_code == 422
