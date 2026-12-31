@@ -210,3 +210,42 @@ def test_research_panel(engine, tmp_path, monkeypatch):
     path.write_text(json.dumps(payload))
     with pytest.raises(ValueError, match="Inconsistent trial"):
         load_panel(path)
+
+
+def test_erasure_races(engine, api):
+    publish(api, engine)
+    payload = request()
+    admin = "/v1/admin/erase-reader"
+    body = {"reader_id": payload["reader_id"]}
+    assert api.post(admin, json=body).status_code == 401
+    assert api.post("/v1/fetch", json=payload).json()["facts"]
+    with ThreadPoolExecutor(5) as workers:
+        pending = [
+            workers.submit(api.post, "/v1/fetch", json=dict(payload, request_id=key()))
+            for _ in range(8)
+        ]
+        assert api.post(admin, json=body, headers=headers()).status_code == 200
+        assert all(f.result().status_code in (200, 410) for f in pending)
+    assert api.post(admin, json=body, headers=headers()).status_code == 200
+    assert api.post("/v1/fetch", json=payload).status_code == 410
+    with engine.begin() as c:
+        for table in ["receipts", "reader_seen"]:
+            assert c.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar_one() == 0
+    assert api.post("/v1/fetch", json=request()).json()["facts"]
+
+
+def test_receipt_expiry(engine, api):
+    from uuid import UUID
+
+    publish(api, engine)
+    value = api.post("/v1/request-id").json()["request_id"]
+    assert UUID(value).version == 7
+    data = dict(request(), request_id=value)
+    assert api.post("/v1/fetch", json=data).json()["facts"]
+    with engine.begin() as c:
+        c.exec_driver_sql("UPDATE receipts SET created=now()-interval '1 hour'")
+    assert api.post("/v1/fetch", json=data).status_code == 410
+    assert api.post("/v1/admin/prune-receipts", headers=headers()).json() == {"removed": 1}
+    old = str(UUID(int=UUID(value).int - (3600000 << 80)))
+    assert api.post("/v1/fetch", json=dict(data, request_id=old)).status_code == 410
+    assert api.post("/v1/fetch", json=dict(data, request_id=key())).json()["facts"] == []

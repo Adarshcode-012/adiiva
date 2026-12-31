@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from . import domains, jobs
+from . import domains, history, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
 from .topics import resolve
@@ -35,6 +35,10 @@ class Fetch(Input):
     band: Literal["6-8", "9-12"]
     safety: Literal["standard", "strict"]
     limit: int = Field(default=10, ge=1, le=10, strict=True)
+
+
+class Erasure(Input):
+    reader_id: UUID
 
 
 class Withdrawal(Input):
@@ -150,6 +154,21 @@ def create_app(engine=None, token=None):
                 raise HTTPException(404, "Unknown claim")
             return dict(row)
 
+    @app.post("/v1/admin/prune-receipts", dependencies=protected)
+    def prune_receipts():
+        with engine.begin() as c:
+            return {"removed": history.prune(c)}
+
+    @app.post("/v1/request-id")
+    def issue():
+        return {"request_id": history.request_id(), "expires_in": history.WINDOW}
+
+    @app.post("/v1/admin/erase-reader", dependencies=protected)
+    def erase_reader(data: Erasure):
+        with engine.begin() as c:
+            history.erase(c, data.reader_id)
+        return {"status": "retired"}
+
     @app.post("/v1/fetch")
     def fetch(data: Fetch):
         match = resolve(data.topic)
@@ -164,6 +183,7 @@ def create_app(engine=None, token=None):
         key = str(data.request_id)
         try:
             with engine.begin() as c:
+                history.authorize(c, reader, data.request_id)
                 c.exec_driver_sql(
                     "SELECT * FROM fetch_facts(%s,%s,%s,%s,%s,%s)",
                     (reader, key, topic, band, risk, data.limit),

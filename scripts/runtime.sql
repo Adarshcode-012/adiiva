@@ -1,3 +1,5 @@
+GRANT SELECT,INSERT ON revoked_handles TO adiiva_api;
+GRANT DELETE ON reader_seen,receipts TO adiiva_api;
 GRANT USAGE ON SCHEMA public TO adiiva_api, adiiva_worker;
 
 GRANT SELECT ON jobs, generation_keys, claims TO adiiva_api, adiiva_worker;
