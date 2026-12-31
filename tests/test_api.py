@@ -94,3 +94,21 @@ def test_input_boundaries(api):
     )
     assert api.post("/v1/fetch", json=request("other")).json()["status"] == "unknown_topic"
     assert api.post("/v1/fetch", json=dict(request(), limit=11)).status_code == 422
+
+
+def test_ambiguous_topic_does_not_consume_history(engine, api):
+    payload = request("Mercury")
+    result = api.post("/v1/fetch", json=payload).json()
+    assert result == {
+        "status": "ambiguous",
+        "choices": ["Mercury (planet)", "Mercury (element)"],
+        "facts": [],
+    }
+    with engine.connect() as c:
+        assert c.exec_driver_sql("SELECT count(*) FROM receipts").scalar_one() == 0
+    response = api.post("/v1/fetch", json=dict(payload, topic=result["choices"][0]))
+    assert response.json()["status"] == "empty"
+    for topic in ["Mercury", "Venu", "Venus!", "Venusian", "Venuss"]:
+        assert (
+            api.post("/v1/generations", headers=headers(), json={"topic": topic}).status_code == 422
+        )

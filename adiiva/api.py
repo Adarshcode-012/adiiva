@@ -11,8 +11,8 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 
 from . import jobs
 from .db import make_engine
+from .topics import resolve
 
-TOPICS = {"venus": 1, "solar system": 2, "the solar system": 2}
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 auth = HTTPBearer()
 
@@ -78,8 +78,8 @@ def create_app(engine=None, token=None):
 
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
-        if data.topic.casefold() != "venus":
-            raise HTTPException(422, "Phase 1 supports generation for Venus only")
+        if resolve(data.topic, fuzzy=False).topic != 1:
+            raise HTTPException(422, "Only Venus has a verified generator")
         with engine.begin() as c:
             return {"job_id": jobs.enqueue(c, key, data.topic, data.mode)}
 
@@ -129,7 +129,10 @@ def create_app(engine=None, token=None):
 
     @app.post("/v1/fetch")
     def fetch(data: Fetch):
-        topic = TOPICS.get(" ".join(data.topic.casefold().split()))
+        match = resolve(data.topic)
+        if match.choices:
+            return {"status": "ambiguous", "choices": match.choices, "facts": []}
+        topic = match.topic
         if not topic:
             return {"status": "unknown_topic", "facts": []}
         band = 1 if data.band == "6-8" else 2
