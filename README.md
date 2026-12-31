@@ -228,3 +228,37 @@ Keep the cheaper deterministic writer in the serving system. No training was jus
 POST /v1/request-id issues an opaque UUIDv7. Reuse it only for retries of the same request within 15 minutes. The embedded timestamp allows rejection after receipt cleanup. POST /v1/admin/prune-receipts removes up to 1,000 v7 receipts older than 20 minutes per authenticated call. Legacy UUIDs remain compatible. They expire logically from the stored timestamp and remain stored until erasure because they have no trusted age after pruning. Cleanup leaves the global claim history intact.
 
 POST /v1/admin/erase-reader with a reviewer token and a JSON reader_id retires the synthetic UUID. In one transaction the same reader lock serializes fetch and deletion, a SHA-256 digest marks the retired high-entropy handle and both local history tables are cleared for that reader. Subsequent deliveries for the retired handle return 410. A response already committed may still be in flight. A different UUID has fresh history. The digest is a persistent pseudonymous identifier. Public deployment requires a real identity issuer, handle revocation and a backup retention policy. No child profiles or real identities belong in this demo.
+
+## Phase 5 · Measurement and limits
+
+The follow-up panel includes Diwali, verified against Children's Museum Houston and National Geographic Kids. The nine-topic rerun supersedes the eight-topic trial for release. Also try the cattle alias or the common spelling octupus.
+
+| Writer | All / 9 | Clear | True | Safe | Age | Neutral | Fun | New | p50 / p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Template | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 0.043 / 0.045 |
+| SmolLM2 | 8 | 9 | 8 | 8 | 8 | 8 | 9 | 9 | 911 / 1280 |
+| Qwen2.5 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 1059 / 1367 |
+
+Run these from the repo with TEST_DATABASE_URL set to a disposable PostgreSQL instance. The second command creates and drops a random benchmark schema. Never benchmark a production host.
+
+~~~powershell
+uv run python -m scripts.evaluation .local/domain-trials.json .local/samples.jsonl
+uv run python -m scripts.load_test --seconds 4
+~~~
+
+The export inserts the template first into a simulated empty catalogue. The other writers are scored against its signature. The 28 rows contain ten kept facts, 17 duplicate rejections and one unsupported cow draft. The nine domains passed 18 supported renderings and rejected 36 mutations, yielding 18 true positives, 36 true negatives, zero false positives and zero false negatives. This is a regression result for the controlled grammar. Because the grammar also constructed the tests, population precision and recall remain unknown.
+
+The load driver and one Uvicorn instance shared a Windows machine. Each four-second step used 100 synthetic readers, two hot topics and a limit of three. The database held 100,000 synthetic claims across 1,000 topics with 50 extra links. Each stage starts with fresh readers. The generator drops arrivals over 50 ms late or beyond 32 pending calls. ASGI timing excludes scheduling and connection setup. Client timing starts at the planned arrival. No duplicate deliveries were observed.
+
+| Offered / s | Completed / s | Dropped | Server p99 ms | Client p99 ms |
+|---:|---:|---:|---:|---:|
+| 10 | 10.2 | 0 | 12.05 | 31.02 |
+| 25 | 25.1 | 0 | 11.74 | 34.21 |
+| 50 | 50.0 | 0 | 10.72 | 38.89 |
+| 100 | 57.4 | 160 | 26.06 | 516.82 |
+| 250 | 88.5 | 640 | 20.57 | 142.46 |
+| 2000 | 98.0 | 7601 | 14.83 | 131.67 |
+
+50/s was the highest no-drop step. Short runs cannot establish sustained throughput. At peak the driver admitted just 399 of 8,000 requests. The first observed bottleneck is client scheduling or concurrency. Separate the load generator before diagnosing database capacity. Run extended soaks, failover tests and concurrent publishing on independent hosts.
+
+**Economics.** Zero provider dollars were charged for all local trials, including rejected work. No all-in cost per thousand or 100,000/day capability was demonstrated. At 3 million kept facts/month the generation budget is $1,500. For a planning scenario only, two API hosts at $40 each, a $60 worker, two $150 database nodes, 500 GB at $0.10/GB and $60 for backups and monitoring total $550/month before network traffic and labor. These are illustrative inputs, not provider quotes or a sized deployment. At 200 average requests/s and three new facts each the system adds 1.555 billion history entries/month. At an assumed 80 bytes per entry that adds 124 GB/month per copy. Partition by reader, keep each reader on one durable writer and evaluate compact exact history against real access patterns. Cache ranked candidates only after measurement and always check the current version and withdrawal before delivery.

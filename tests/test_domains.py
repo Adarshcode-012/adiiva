@@ -78,3 +78,12 @@ def test_domains_cross_topic_and_replay(engine, monkeypatch):
         assert not read("c", 6)
         assert len(read("d", 41)) == len(read("e", 42)) == 2
         assert c.exec_driver_sql("SELECT count(*) FROM claims").scalar_one() == len(domains.RULES)
+
+
+def test_measures_controlled_cases():
+    from scripts.evaluation import score
+    from scripts.load_test import percentiles
+
+    for rule in domains.RULES.values():
+        assert score(rule, packet(rule)) == {"tp": 2, "tn": 4, "fp": 0, "fn": 0}
+    assert percentiles(list(range(100, 0, -1))) == {"50": 50, "95": 95, "99": 99}

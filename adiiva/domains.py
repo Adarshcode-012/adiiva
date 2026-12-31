@@ -35,6 +35,25 @@ class Rule:
 
 
 RULES = {
+    12: Rule(
+        43,
+        "Diwali",
+        "Diwali",
+        "Diwali is also called the Festival of {value}!",
+        "Lights",
+        "Rocks",
+        "lights",
+        (
+            (
+                "https://www.cmhouston.org/events/diwali-celebration",
+                "Diwali also known as the festival of lights is a traditional Indian holiday",
+            ),
+            (
+                "https://kids.nationalgeographic.com/pages/article/diwali",
+                "Diwali—Festival of Lights",
+            ),
+        ),
+    ),
     5: Rule(
         40,
         "Octopus",
