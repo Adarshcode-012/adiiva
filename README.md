@@ -141,3 +141,41 @@ Keep the deterministic renderer for this relation. The grammar favors template w
 The clean source export passed 67 tests on PostgreSQL 16. The live HTTP test ran separately with the two restricted database logins. Fresh and repeated delivery, withdrawal and restart were checked on local clusters. Negative permission tests confirmed that the API could not insert claims or publication links and the worker could not insert seen records or receipts. The Docker image and public hosting remain unverified.
 
 The next evaluation needs grouped, independent topics and more source adapters. Keep derived examples and paraphrases with their parent topic. Compare full passages with a section-aware selector and a learned selector on a frozen validation panel before making claims about yield, safety, recall or throughput. No paid provider or hosted safety service is part of these experiments.
+
+## Multi-topic research panel
+
+The research track measures two questions separately. Can the system retrieve the correct measurement, and can a local model compare the two supplied quantities when the options change places? This is a numerical development panel. The reader catalogue remains restricted to the approved Venus comparison.
+
+### Evidence and controls
+
+- [JPL satellite elements](https://ssd.jpl.nasa.gov/sats/elem/) supply the named satellite, parent, epoch and period in days for 30 moons. Compare one orbit to one Earth day. Reject changed headers, missing or duplicate names, nonpositive periods and ties.
+- [NIST isotopic compositions](https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=&ascii=ascii2&isotype=all) supply atomic number Z and mass number A. Compare Z protons with A minus Z neutrons. For each of the first 30 elements choose the highest reported fraction among non-tied isotopes with a composition value. Pin the selected identifiers so a change cannot silently shift the panel.
+- Each capture records the source URL, response digest and compact evidence rows. The two NIST downloads differed at the byte level but yielded identical extracted measurements. The JPL digest matched. These are single-source measurements per topic. They do not count as independent corroboration.
+- The runner supplies both values to the model. Decimal comparison provides the reference answer. Each question appears in both option orders with deterministic shuffling and constrained A/B output. An answer must be right in both orders for a topic to pass. This tests numerical selection, not the ability to derive particle counts or to write child-safe prose.
+
+### Reproduce the evaluation
+
+Use the same pinned local weights and llama-server as above. In PowerShell 7 run the following from the repository root. Use a new output file and check the exit code before installing a replacement panel. The panel command uses two public data downloads. No model requests leave loopback.
+
+~~~powershell
+uv run python -m scripts.panel .local/models --server $env:LLAMA_SERVER > .local/new-panel.json
+if ($LASTEXITCODE -ne 0) { throw "Panel failed" }
+uv run --extra evaluation python -m scripts.retrieve .local/new-panel.json .local/models > .local/retrieval.json
+~~~
+
+To inspect a completed panel in Swagger, set ADIIVA_RESEARCH_PANEL to its absolute path before starting the API. The local launcher also detects .local/8765/panel.json. The reviewer token is required for GET /v1/research and GET /v1/research/{topic}. Try Phobos and C-13. Loading validates each answer against the stored numbers. Only install trusted local artifacts. These routes never publish, create receipts or call inference. Model weights and result files stay out of Git.
+
+### Measured results and training decision
+
+| Model | Set | Questions correct | Topics correct in both orders | A answers | Median / p95 ms |
+|---|---|---:|---:|---:|---:|
+| SmolLM2 | Moons | 30/60 | 0/30 | 60 | 565 / 709 |
+| SmolLM2 | Isotopes | 30/60 | 0/30 | 58 | 485 / 533 |
+| Qwen2.5 | Moons | 36/60 | 14/30 | 36 | 701 / 883 |
+| Qwen2.5 | Isotopes | 30/60 | 0/30 | 60 | 628 / 755 |
+
+The timing covers a single local model request after startup. There were 240 calls and zero provider charges. CPU cost is unpriced. A constant position gets half the questions right and zero pairs right. Neither model earns a role in approving numerical claims.
+
+MiniLM retrieved the correct row first on 57/60 queries and within five on 59/60. It ranked Deimos second, Io third and Umbriel seventeenth. Exact name and isotope matching found 60/60. The templated queries include the canonical identifier, so this favors exact matching. For the current workload use exact identifiers and deterministic arithmetic. Test aliases, misspellings and unfamiliar topics separately before training a retriever. The 60 cases share just two sources with repetitive question forms. Reusing them for tuning and evaluation would exaggerate performance. No fine-tuning or cloud training was performed.
+
+The remaining phase gate requires broader topic classes, independent sources, and evaluation of generated facts on all seven criteria. The research panel cannot clear that gate.

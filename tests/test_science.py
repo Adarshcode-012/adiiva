@@ -83,3 +83,19 @@ def test_uses_values_in_both_orders(monkeypatch):
     )
     result = panel.evaluate(None, science.moons(table(science.MOONS)))
     assert result["passed"] == 30 and result["correct"] == 60
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("How many neutrons in C-13?", "c-13"),
+        ("Where is Io?", "io"),
+        ("Where is Io and Europa?", None),
+        ("O-18", None),
+        ("What is biology?", None),
+    ],
+)
+def test_exact_evidence_match(query, expected):
+    from scripts.retrieve import identify
+
+    assert identify(query, {"io", "europa", "c-13"}) == expected
