@@ -1,0 +1,85 @@
+import pytest
+
+from adiiva import science
+from scripts import panel
+
+
+def table(names):
+    header = [
+        "ID",
+        "Planet",
+        "Satellite",
+        "Code",
+        "Ephemeris",
+        "Frame",
+        "Epoch",
+        *(["-"] * 6),
+        "P(days)",
+    ]
+    data = [
+        ["0", "Mars", name, "401", "MAR", "frame", "epoch", *(["0"] * 6), "0.31"] for name in names
+    ]
+    return (
+        "<table>"
+        + "".join(
+            "<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>"
+            for row in [header, *data]
+        )
+        + "</table>"
+    ).encode()
+
+
+def test_jpl():
+    result = science.extract("moons", table(science.MOONS))
+    assert len(result["pairs"]) == 30
+    assert result["pairs"][1].winner() == 1
+    assert result["pairs"][1].topic == "Phobos"
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        table(science.MOONS[:-1]),
+        table(science.MOONS + ["Io"]),
+        table(science.MOONS).replace(b"P(days)", b"P(hours)"),
+        table(science.MOONS).replace(b"0.31", b"NaN"),
+        table(science.MOONS).replace(b"0.31", b"1"),
+    ],
+)
+def test_invalid_moons(html):
+    with pytest.raises(ValueError):
+        science.extract("moons", html)
+
+
+def nuclide(mass, abundance):
+    return f"Atomic Number = 6\nAtomic Symbol = C\nMass Number = {mass}\nIsotopic Composition = {abundance}\n\n"
+
+
+def test_mass_number_and_ties():
+    parsed = science.isotopes("<pre>" + nuclide(12, "0.98") + nuclide(13, "0.02(5)") + "</pre>")
+    assert parsed[0].topic == "C-13"
+    assert parsed[0].values == ("6", "7")
+    assert parsed[0].winner() == 1
+
+
+@pytest.mark.parametrize("record", [nuclide(5, 1), nuclide(13, 2), nuclide(13, 1) * 2])
+def test_invalid_isotope(record):
+    with pytest.raises(ValueError):
+        science.isotopes("<pre>" + record + "</pre>")
+
+
+def test_constant_position_cannot_pass(monkeypatch):
+    monkeypatch.setattr(panel, "complete", lambda *a, **kw: ("A", {}))
+    data = panel.evaluate(None, science.moons(table(science.MOONS)))
+    assert data["correct"] == 30 and data["questions"] == 60
+    assert data["passed"] == 0
+
+
+def test_uses_values_in_both_orders(monkeypatch):
+    monkeypatch.setattr(
+        panel,
+        "complete",
+        lambda client, text, *a, **kw: ("A" if "A: one Earth day" in text else "B", {}),
+    )
+    result = panel.evaluate(None, science.moons(table(science.MOONS)))
+    assert result["passed"] == 30 and result["correct"] == 60
