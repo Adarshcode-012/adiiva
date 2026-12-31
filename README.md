@@ -1,0 +1,68 @@
+# ADIIVA | Verified facts
+
+This repository exercises one complete path through the catalogue. A worker compares two physical periods for Venus. A reader sees the approved sentence through either Venus or Solar System. A reviewer can inspect evidence, replay the decision or withdraw the claim. Use synthetic reader UUIDs only.
+
+## Run locally
+
+Install Python 3.13, uv and PostgreSQL 16. Put PostgreSQL's bin directory on PATH or set PG_BIN to that directory. Use a non-administrator account. The following commands run from the repository root.
+
+~~~powershell
+uv sync --frozen
+uv run python scripts/local.py
+~~~
+
+The launcher initializes PostgreSQL on loopback port 55431, applies Alembic migrations, and starts a worker and the API. Open [interactive API docs](http://127.0.0.1:8765/docs). The reviewer bearer token is in the ignored file `.local/8765/review.token`. In Swagger's Authorize dialog enter the token without the Bearer prefix. Do not share that file or the database password. Stop with Ctrl+C or create `.local/8765/stop`. Restart with the same command to reuse the database. This is persistent local storage while the host is available. There is no hosted public endpoint or boot service.
+
+From a second terminal run the smoke test. Use a separate port and DB port for destructive withdrawal exercises. Never withdraw the only example on a demo instance you intend to keep using.
+
+~~~powershell
+uv run python scripts/smoke.py --live
+# Alternative offline run
+uv run python scripts/smoke.py
+# On a separate, fresh instance running scripts/local.py --port 8766 --db-port 55432
+uv run python scripts/smoke.py --port 8766 --live --withdraw
+~~~
+
+To run against an existing dedicated empty database set DATABASE_URL to a PostgreSQL URL and REVIEW_TOKEN to an unpredictable ASCII secret of at least 24 characters. Apply `uv run alembic upgrade head`. Run `uv run python -m adiiva.jobs` and `uv run uvicorn adiiva.api:create_app --factory` in separate processes. For managed hosting keep migration privileges separate from runtime roles, use TLS, restrict access, add backups and check database durability. The local launcher role owns its cluster and is only for development.
+
+## Reproduce the tests
+
+Set TEST_DATABASE_URL to a disposable PostgreSQL database with schema creation privileges. The suite creates a random schema for each integration test and removes that schema afterwards. On a running local instance you can use a separate database or let the tests isolate schemas on the local development cluster.
+
+~~~powershell
+$pw = (Get-Content -Raw .local/8765/db.password).Trim()
+$env:TEST_DATABASE_URL = "postgresql://adiiva:${pw}@127.0.0.1:55431/postgres"
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+~~~
+
+## HTTP contract
+
+- POST /v1/generations with a reviewer token, a UUID Idempotency-Key header and `{"topic":"Venus","mode":"live"}`. Fixture mode is the offline default. Poll GET /v1/jobs/{id} with the token. Only Venus generation is supported. The cap is 20 new jobs per minute for the local demo.
+- POST /v1/runs/{id}/replay with a token and fresh Idempotency-Key recomputes the sentence decision from stored evidence. The original novelty result is historical. It makes no network request and cannot publish.
+- POST /v1/fetch with a JSON body as below. Use a fresh request_id for each new delivery. Reusing a receipt is a retry. Changing the topic, age, limit or safety of an issued receipt returns 409. Unknown topics return an empty result immediately.
+- POST /v1/admin/claims/{id}/withdraw takes a reviewer token and `{"reason":"Source correction"}`. The first reason and timestamp persist. Re-running generation cannot revive a withdrawn signature. The historical reviewer report remains intact.
+
+~~~json
+{
+  "topic": "Solar System",
+  "reader_id": "b242bfaf-dc76-4343-adeb-bd20f4290ff1",
+  "request_id": "65015a5c-3b89-43ab-9285-98393dbbeaae",
+  "band": "6-8",
+  "safety": "strict",
+  "limit": 10
+}
+~~~
+
+## Engineering decisions and interview notes
+
+**Why this fixture?** [NASA](https://science.nasa.gov/venus/venus-facts/) and [ESA](https://www.esa.int/articles/about-us/directorates/science/venus-express/venusian-geography) report roughly 243 Earth days per rotation and 225 per orbit. The word “day” is ambiguous. The writer compares durations and the verifier separately parses the final text, so swapping “longer” and “less time” fails. The live adapter records retrieval time, normalized paragraph digest and zero-based Unicode offsets in whitespace-normalized paragraphs joined by line feeds. Only short quantity excerpts are retained. If the source pattern changes or published numbers disagree, the worker declines to publish. Fixture inputs are explicitly marked. Use fresh databases to compare modes because both refer to the same claim.
+
+**Why a queue?** A database transaction reserves work with SKIP LOCKED. Source requests run outside the transaction. A 60-second lease plus attempt number prevents a stalled worker from committing after another worker takes over. Three attempts are allowed. The ledger records each outcome. The template writer makes zero model calls. API charges are zero and compute cost is unknown. This is not a measurement of all-in generation cost. No paid model credentials are needed for the fixture.
+
+**Why PostgreSQL?** The row history, provenance foreign keys and bigint block allocator were adapted from the ADIIVA engineering kit. A single global claim ID links both topics. Per-reader transaction locks serialize competing deliveries. Receipts and seen rows commit together before the HTTP response. A retry checks current membership, withdrawal, expiry and approved version. A lost response can count as seen. A retry recovers the valid subset. A delivery already in flight can race withdrawal, so measure the last stale response in later load tests.
+
+**Deliberate scope.** The Phase 1 writer has a controlled vocabulary and one comparison. Age, safety, neutrality and surprise are narrow template policies. They provide no general child-safety or enjoyment measurement. This is a local reviewer prototype. Public use needs authentication of reader identities, receipt expiry, abuse controls and a privacy review. No claim of production throughput, general precision, recall or model superiority is warranted.
+
+**Verification record.** Phase 1 passed 21 tests including eight competing requests, ID boundary, stale leases, source failures and withdrawal. A live two-source HTTP run produced 1, 0, 1 for reader A, reader A through the other topic and reader B. After a full stop and restart, two seen entries remained and a fresh browser confirmed that both the old receipt and a new request omitted the withdrawn fact. The worker ran separately from the API. Codex assisted with design, source inspection, implementation, tests and documentation. The kit's sample comparisons and SQL informed the initial implementation.
