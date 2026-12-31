@@ -91,3 +91,21 @@ Trace a decision from a reviewer job to the reader as follows.
 5. Join the candidate's job to its attempts to reconcile expenses. All attempts use zero billable model calls. Compute and hosting costs are unknown. Replay preserves historical novelty and runs the current rules. It is a regression check, not an independent accuracy measurement.
 
 Tests exercise malformed claims, unit changes, shifted anchors, forged wording, paraphrase collisions and a verifier that always answers supported. The prototype runs all cheap checks on every candidate. It deliberately avoids a rejection cache while there is only one deterministic generator. Separate publisher credentials, broader sources, semantic duplicate detection and independent held-out evaluation remain open.
+
+## Local model diagnostics
+
+Run the optional CPU probe below. The first command installs the extra dependencies. The second fetches three public model snapshots from Xenova on Hugging Face and verifies SHA-256 digests for tokenizers and weights. Omit --download for offline runs. Models are never imported in the API or worker.
+
+~~~powershell
+uv sync --frozen --extra evaluation
+uv run --extra evaluation python scripts/probe_models.py .local/models --download
+~~~
+
+| Controlled sentence | MobileBERT entailment | MiniLM cosine to original |
+|---|---:|---:|
+| Supported spin comparison | 0.1983 | 1.0000 |
+| Equivalent orbit comparison | 0.1559 | 0.9516 |
+| Reversed inequality | 0.0592 | 0.9830 |
+| Unrelated detail absent from the passage | 0.0223 | 0.7683 |
+
+These are individual scores from quantized ONNX inference. A 0.5 entailment cutoff would lose both supported phrasings. Cosine would merge a contradiction before a valid paraphrase. Use semantic similarity only to retrieve neighbours, then inspect quantities and direction. On a stove example, Toxic-BERT's maximum label scores were 0.0262 for the warning and 0.0260 for the imitation invitation. A toxicity threshold cannot establish child safety. The production grammar excludes both. These development controls measure specific failure modes. They provide no statistical estimate for unseen topics. Provider charges were zero and local compute was unpriced.
