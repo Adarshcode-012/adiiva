@@ -54,4 +54,4 @@ def request_id():
 def prune(conn):
     return conn.exec_driver_sql("""DELETE FROM receipts WHERE ctid IN (
       SELECT ctid FROM receipts WHERE created<clock_timestamp()-interval '20 minutes'
-      AND substring(request_id,15,1)='7' ORDER BY created LIMIT 1000 FOR UPDATE SKIP LOCKED)""").rowcount
+      AND substring(request_id,15,1)='7' ORDER BY created LIMIT 1000)""").rowcount
