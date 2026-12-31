@@ -70,8 +70,11 @@ def controls(snapshots: list[dict]) -> dict:
     }
 
 
-def generate(snapshots: list[dict]) -> dict:
+def render(snapshots: list[dict]) -> str:
     values = periods(snapshots)
     direction = "longer" if values[ROTATE] > values[ORBIT] else "less time"
-    sentence = f"Venus takes {direction} to {ROTATE} than to {ORBIT}!"
-    return evaluate(sentence, snapshots)
+    return f"Venus takes {direction} to {ROTATE} than to {ORBIT}!"
+
+
+def generate(snapshots: list[dict]) -> dict:
+    return evaluate(render(snapshots), snapshots)

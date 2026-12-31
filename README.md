@@ -109,3 +109,15 @@ uv run --extra evaluation python scripts/probe_models.py .local/models --downloa
 | Unrelated detail absent from the passage | 0.0223 | 0.7683 |
 
 These are individual scores from quantized ONNX inference. A 0.5 entailment cutoff would lose both supported phrasings. Cosine would merge a contradiction before a valid paraphrase. Use semantic similarity only to retrieve neighbours, then inspect quantities and direction. On a stove example, Toxic-BERT's maximum label scores were 0.0262 for the warning and 0.0260 for the imitation invitation. A toxicity threshold cannot establish child safety. The production grammar excludes both. These development controls measure specific failure modes. They provide no statistical estimate for unseen topics. Provider charges were zero and local compute was unpriced.
+
+### Reproduce the local writer comparison
+
+Use Python 3.13 and the CPU version of [llama.cpp b13863](https://github.com/ggml-org/llama.cpp/releases/tag/b13863). Set LLAMA_SERVER to the path of the extracted llama-server executable. The script fetches two pinned GGUF files only when --download is present. Allow about 800 MB for these files. After the first run, omit --download. Run from the repository root.
+
+~~~powershell
+uv run python -m scripts.compare_writers .local/models --server $env:LLAMA_SERVER --download --live
+~~~
+
+Omit --live to use the offline fixture. Each run freezes the packet before invoking the writers and keeps the experiments out of PostgreSQL. The models receive the same tightly specified sentence pattern, with a choice between longer and less time. Five seeds measure wording stability on one example. Each trial assumes an empty catalogue for novelty. Repetition across trials does not create new claims. Elapsed times cover rendering or local HTTP inference plus checks. They exclude model startup, download and evidence retrieval. With five runs p95 is the slowest sample.
+
+A second probe asks which period is longer and exchanges A and B. It constrains the answer to a letter and scores both orders against the numeric evidence. Always selecting one position fails the pair. Neither probe estimates general factuality. Compare each model's raw responses and reasons before attributing a failure to factual error. A true observation can still miss the comparison or fall outside the grammar.
