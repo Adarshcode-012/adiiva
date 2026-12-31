@@ -5,7 +5,7 @@ from uuid import uuid4
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import evidence, venus
+from . import evidence, quality, venus
 from .db import make_engine
 
 MAX_ATTEMPTS = 3
@@ -97,8 +97,19 @@ def run(engine, job):
                 "SELECT report FROM jobs WHERE id=%s", (job["parent_id"],)
             ).scalar_one()
         snap = parent["evidence"]
+        if parent["version"] == "venus-template-v1":
+            for source in snap:
+                for obs in source["observations"]:
+                    obs["unit"] = "Earth days"
+                source["legacy"] = True
         candidate = venus.evaluate(parent["candidate"]["text"], snap)
-        candidate["checks"]["new"] = parent["candidate"]["checks"]["new"]
+        previous = parent["candidate"]
+        quality.record(
+            candidate,
+            previous.get("reasons", {}).get(
+                "new", "unseen" if previous["checks"]["new"] else "existing"
+            ),
+        )
     else:
         snap = evidence.collect(job["mode"])
         candidate = venus.generate(snap)
@@ -106,6 +117,7 @@ def run(engine, job):
         "candidate": candidate,
         "evidence": snap,
         "version": venus.VERSION,
+        "controls": venus.controls(snap),
         "provider_calls": 0,
         "source_requests": 2 if job["mode"] == "live" else 0,
         "api_usd": 0,
@@ -119,19 +131,30 @@ def publish(conn, job_id, report):
     sql("SELECT pg_advisory_xact_lock(17,2)")
     found = sql("SELECT claim_id,active FROM claims WHERE signature=%s", (venus.CLAIM,)).first()
     candidate = report["candidate"]
-    candidate["checks"]["new"] = found is None
-    if found:
-        return {"decision": "existing" if found.active else "withdrawn", "claim_id": found.claim_id}
-    if not all(candidate["checks"].values()):
-        return {"decision": "rejected"}
+    novelty = "unseen" if not found else ("existing" if found.active else "withdrawn")
+    quality.record(candidate, novelty)
+    controls = report["controls"]
+    verified = venus.evaluate(candidate["text"], report["evidence"])
+    quality.record(verified, novelty)
+    if not controls["cleared"] or verified != candidate:
+        decision = "held"
+    elif candidate["first_failure"] not in (None, "new"):
+        decision = "rejected"
+    else:
+        decision = "kept" if novelty == "unseen" else novelty
+    if decision in ("existing", "withdrawn"):
+        return {"decision": decision, "claim_id": found.claim_id}
     batch = sql(
-        "INSERT INTO verification_batches(state) VALUES('cleared') RETURNING batch_id"
+        "INSERT INTO verification_batches(state) VALUES(%s) RETURNING batch_id",
+        ("cleared" if decision == "kept" else "held",),
     ).scalar_one()
     cid = sql(
         """INSERT INTO candidates(batch_id,origin,approved,job_id)
-         VALUES(%s,'live',true,%s) RETURNING candidate_id""",
-        (batch, job_id),
+         VALUES(%s,'live',%s,%s) RETURNING candidate_id""",
+        (batch, decision == "kept", job_id),
     ).scalar_one()
+    if decision != "kept":
+        return {"decision": decision, "batch_id": batch}
     claim = sql(
         """INSERT INTO claims(claim_id,age_band,risk,sentence,signature)
         VALUES(new_claim_id(1),3,0,%s,%s) RETURNING claim_id""",

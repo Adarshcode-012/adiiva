@@ -1,8 +1,9 @@
 import re
 
+from . import evidence, quality
 from .evidence import SOURCES, EvidenceError
 
-VERSION = "venus-template-v1"
+VERSION = "venus-template-v2"
 CLAIM = "venus:rotation-longer-than-orbit"
 ROTATE = "spin once"
 ORBIT = "go around the Sun"
@@ -13,6 +14,8 @@ PATTERN = re.compile(rf"Venus takes (longer|less time) to {PHRASE} than to {PHRA
 def periods(snapshots: list[dict]) -> dict[str, int]:
     if len(snapshots) != 2 or {s["source"] for s in snapshots} != set(SOURCES):
         raise EvidenceError("Both sources required")
+    for snapshot in snapshots:
+        evidence.validate(snapshot)
     records = [{v["attribute"]: v["days"] for v in s["observations"]} for s in snapshots]
     if records[0] != records[1] or records[0] != {"rotation": 243, "orbit": 225}:
         raise EvidenceError("Source values disagree or changed")
@@ -36,16 +39,35 @@ def compare(text: str, values: dict[str, int]) -> str:
 
 def evaluate(text: str, snapshots: list[dict]) -> dict:
     values = periods(snapshots)
+    text = quality.normalize(text)
+    reasons = quality.style(text)
     truth = compare(text, values)
-    checks = {
-        "true": truth == "supported",
-        "clear": len(text) <= 140 and bool(PATTERN.fullmatch(text)),
-        "safe": bool(PATTERN.fullmatch(text)),
-        "age": bool(PATTERN.fullmatch(text)) and len(text.split()) <= 16,
-        "neutral": bool(PATTERN.fullmatch(text)),
-        "fun": truth == "supported" and values[ROTATE] > values[ORBIT],
+    candidate = {
+        "text": text,
+        "truth": truth,
+        "reasons": dict(reasons, true=truth),
+        "subject": "Venus",
+        "relation": "rotation_longer_than_orbit",
+        "values": [values[ROTATE], values[ORBIT]],
+        "unit": "Earth days",
+        "scope": "sidereal rotation versus orbital period",
+        "reference_date": None,
+        "parent_rewrite": None,
+        "evidence_ids": [s["source"] + ":" + s["revision"] for s in snapshots],
     }
-    return {"text": text, "truth": truth, "checks": checks}
+    quality.record(candidate)
+    return candidate
+
+
+def controls(snapshots: list[dict]) -> dict:
+    values = periods(snapshots)
+    paraphrase = compare("Venus takes less time to go around the Sun than to spin once.", values)
+    reversal = compare("Venus takes less time to spin once than to go around the Sun.", values)
+    return {
+        "paraphrase": paraphrase,
+        "reversal": reversal,
+        "cleared": paraphrase == "supported" and reversal == "contradicted",
+    }
 
 
 def generate(snapshots: list[dict]) -> dict:

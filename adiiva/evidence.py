@@ -26,7 +26,9 @@ class EvidenceError(Exception):
 def extract(source: str, html: str) -> dict:
     url, pattern = SOURCES[source]
     page = BeautifulSoup(html, "html.parser")
-    for node in page.select("script, style, template, [hidden], [aria-hidden=true]"):
+    for node in page.select(
+        "script, style, template, [hidden], [aria-hidden=true], nav, footer, aside, [style*='display:none'], [style*='display: none']"
+    ):
         node.decompose()
     paragraphs = [" ".join(p.stripped_strings) for p in page.select("p")]
     text = "\n".join(" ".join(p.split()) for p in paragraphs)
@@ -34,7 +36,19 @@ def extract(source: str, html: str) -> dict:
     if len(matches) != 1:
         raise EvidenceError(f"{source} passage changed or ambiguous")
     match = matches[0]
+    context = match[0]
     return {
+        "section": "rotation and orbital periods",
+        "attribution": source,
+        "reuse": "Internal verification only. Publish independently worded facts.",
+        "anchor": {
+            "start": match.start(),
+            "end": match.end(),
+            "text": context,
+            "prefix": text[max(0, match.start() - 20) : match.start()],
+            "suffix": text[match.end() : match.end() + 20],
+            "sha256": hashlib.sha256(context.encode()).hexdigest(),
+        },
         "source": source,
         "url": url,
         "revision": hashlib.sha256(text.encode()).hexdigest(),
@@ -43,12 +57,44 @@ def extract(source: str, html: str) -> dict:
             {
                 "attribute": attr,
                 "days": int(match[i]),
+                "unit": "Earth days",
+                "end": match.end(i) + len(" Earth days"),
                 "offset": match.start(i),
                 "excerpt": match[i] + " Earth days",
             }
             for i, attr in enumerate(("rotation", "orbit"), 1)
         ],
     }
+
+
+def validate(record: dict) -> None:
+    name = record["source"]
+    if record["url"] != SOURCES[name][0] or len(record["observations"]) != 2:
+        raise EvidenceError("Wrong origin or observation count")
+    if any(item["unit"] != "Earth days" for item in record["observations"]):
+        raise EvidenceError("Wrong unit")
+    if record["revision"] == "venus-fixture-v1" or record.get("legacy"):
+        return
+    anchor = record["anchor"]
+    text = anchor["text"]
+    match = re.fullmatch(SOURCES[name][1], text)
+    if (
+        not match
+        or anchor["start"] < 0
+        or anchor["end"] - anchor["start"] != len(text)
+        or hashlib.sha256(text.encode()).hexdigest() != anchor["sha256"]
+    ):
+        raise EvidenceError("Invalid passage")
+    for i, obs in enumerate(record["observations"], 1):
+        start = obs["offset"] - anchor["start"]
+        end = obs["end"] - anchor["start"]
+        if (
+            start != match.start(i)
+            or int(match[i]) != obs["days"]
+            or obs["excerpt"] != text[start:end]
+            or obs["excerpt"] != f"{obs['days']} Earth days"
+        ):
+            raise EvidenceError("Invalid quote")
 
 
 def collect(mode: str) -> list[dict]:
@@ -59,8 +105,8 @@ def collect(mode: str) -> list[dict]:
                 "url": url,
                 "revision": "venus-fixture-v1",
                 "observations": [
-                    {"attribute": "rotation", "days": 243},
-                    {"attribute": "orbit", "days": 225},
+                    {"attribute": "rotation", "days": 243, "unit": "Earth days"},
+                    {"attribute": "orbit", "days": 225, "unit": "Earth days"},
                 ],
             }
             for name, (url, _) in SOURCES.items()

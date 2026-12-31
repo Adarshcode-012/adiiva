@@ -57,3 +57,42 @@ def test_failed_live_run(engine, monkeypatch):
     with engine.connect() as c:
         assert c.exec_driver_sql("SELECT status,attempts FROM jobs").one() == ("failed", 3)
         assert c.exec_driver_sql("SELECT count(*) FROM claims").scalar_one() == 0
+
+
+def test_broken_verifier_holds_batch(engine, monkeypatch):
+    monkeypatch.setattr(jobs.venus, "compare", lambda *_: "supported")
+    submit(engine)
+    assert jobs.process_one(engine)
+    with engine.connect() as c:
+        report = c.exec_driver_sql("SELECT report FROM jobs").scalar_one()
+        assert all(report["candidate"]["checks"].values())
+        assert report["decision"] == "held" and not report["controls"]["cleared"]
+        assert c.exec_driver_sql("SELECT state FROM verification_batches").scalar_one() == "held"
+        assert c.exec_driver_sql("SELECT count(*) FROM topic_claims").scalar_one() == 0
+        assert c.exec_driver_sql("SELECT count(*) FROM claims").scalar_one() == 0
+
+
+def test_changed_wording_is_held(engine):
+    submit(engine)
+    job = jobs.reserve(engine)
+    report = jobs.run(engine, job)
+    candidate = report["candidate"]
+    candidate["text"] = candidate["text"].replace("longer", "less time")
+    assert jobs.finish(engine, job, report)
+    assert report["decision"] == "held"
+
+
+def test_reconstruct_approved_fact(engine):
+    submit(engine)
+    jobs.process_one(engine)
+    with engine.connect() as c:
+        text, report, cost = c.exec_driver_sql("""SELECT cl.sentence,j.report,a.api_usd
+          FROM claims cl JOIN publishable_claims p USING(claim_id)
+          JOIN candidates ca USING(candidate_id)
+          JOIN jobs j ON j.id=ca.job_id
+          JOIN attempts a ON a.job_id=j.id AND a.number=j.attempts""").one()
+    verified = jobs.venus.evaluate(text, report["evidence"])
+    jobs.quality.record(verified, "unseen")
+    assert verified == report["candidate"]
+    assert all(verified["checks"].values())
+    assert report["api_usd"] == cost == 0 and report["compute_usd"] is None
