@@ -160,3 +160,53 @@ def test_reviewer_key_and_job_limits(api, engine):
     for _ in range(19):
         assert api.post(path, headers=headers()).status_code == 202
     assert api.post(path, headers=headers()).status_code == 429
+
+
+def test_research_panel(engine, tmp_path, monkeypatch):
+    import json
+
+    from adiiva.research import load_panel
+    from adiiva.science import URLS
+
+    sources = {}
+    groups = {}
+    for group, url in URLS.items():
+        rows = [
+            {
+                "topic": f"{group}-{i}",
+                "values": ["2", "3"],
+                "labels": ["left", "right"],
+                "unit": "days",
+                "source_row": "test",
+            }
+            for i in range(30)
+        ]
+        sources[group] = {"url": url, "pairs": rows, "sha256": "a" * 64}
+        groups[group] = {
+            "trials": {
+                row["topic"]: {
+                    "forward": {"expected": "B", "answer": "A", "correct": False},
+                    "reverse": {"expected": "A", "answer": "A", "correct": True},
+                }
+                for row in rows
+            }
+        }
+    payload = {"sources": sources, "models": {"local": groups}, "collected": "2026-01-01"}
+    path = tmp_path / "panel.json"
+    path.write_text(json.dumps(payload))
+    monkeypatch.setenv("ADIIVA_RESEARCH_PANEL", str(path))
+    with TestClient(create_app(engine, TOKEN)) as client:
+        assert client.get("/v1/research").status_code == 401
+        assert len(client.get("/v1/research", headers=headers()).json()["topics"]) == 60
+        assert client.get("/v1/research/moons-0").status_code == 401
+        entry = client.get("/v1/research/Moons-0", headers=headers()).json()
+        assert entry["larger"] == "right"
+        assert not entry["models"]["local"]["passed_both"]
+        assert client.get("/v1/research/unknown", headers=headers()).status_code == 404
+        assert client.post("/v1/fetch", json=request("moons-0")).json()["facts"] == []
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("SELECT count(*) FROM claims").scalar_one() == 0
+    groups["moons"]["trials"]["moons-0"]["forward"]["correct"] = True
+    path.write_text(json.dumps(payload))
+    with pytest.raises(ValueError, match="Inconsistent trial"):
+        load_panel(path)

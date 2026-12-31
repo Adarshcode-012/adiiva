@@ -110,6 +110,8 @@ def main():
             else:
                 env["DATABASE_URL"] = urls["adiiva_api"]
                 env["REVIEW_TOKEN"] = token
+                if (home / "panel.json").exists():
+                    env["ADIIVA_RESEARCH_PANEL"] = str(home / "panel.json")
             children.append(subprocess.Popen([sys.executable, "-m", *command], cwd=ROOT, env=env))
         while not stop.exists():
             if any(proc.poll() is not None for proc in children):

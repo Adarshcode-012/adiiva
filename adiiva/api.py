@@ -1,5 +1,6 @@
 import os
 import secrets
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 
 from . import jobs
 from .db import make_engine
+from .research import load_panel
 from .topics import resolve
 
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
@@ -75,6 +77,20 @@ def create_app(engine=None, token=None):
         with engine.connect() as c:
             c.exec_driver_sql("SELECT 1 FROM jobs LIMIT 1")
         return {"status": "ready"}
+
+    path = os.getenv("ADIIVA_RESEARCH_PANEL")
+    panel = load_panel(Path(path)) if path else {}
+
+    @app.get("/v1/research", dependencies=protected)
+    def research_topics():
+        return {"topics": [entry["topic"] for entry in panel.values()]}
+
+    @app.get("/v1/research/{topic}", dependencies=protected)
+    def research_topic(topic: str):
+        entry = panel.get(topic.strip().casefold())
+        if not entry:
+            raise HTTPException(404, "Unknown research topic")
+        return JSONResponse(entry, headers={"Cache-Control": "no-store"})
 
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
