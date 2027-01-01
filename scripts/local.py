@@ -1,6 +1,7 @@
 """Run a loopback-only API, worker and persistent PostgreSQL instance."""
 
 import argparse
+import json
 import os
 import secrets
 import shutil
@@ -43,9 +44,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--db-port", type=int, default=55431)
+    parser.add_argument("--gateway", action="store_true", help="Build and run the Go fetch gateway")
     args = parser.parse_args()
     home = ROOT / ".local" / str(args.port)
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    api_port = args.port
+    if args.gateway:
+        api_port = args.port + 1
+        binary = home / ("gateway.exe" if os.name == "nt" else "gateway")
+        subprocess.run(["go", "build", "-o", str(binary), "."], cwd=ROOT / "gateway", check=True)
     stop = home / "stop"
     if stop.exists():
         stop.unlink()
@@ -83,7 +90,7 @@ def main():
         "-l",
         home / "postgres.log",
         "-o",
-        f"-p {args.db_port} -h 127.0.0.1",
+        f"-p {args.db_port} -h 127.0.0.1 -c shared_buffers=128MB -c max_connections=40",
         "-w",
         "start",
     )
@@ -101,7 +108,7 @@ def main():
                 "--host",
                 "127.0.0.1",
                 "--port",
-                str(args.port),
+                str(api_port),
             ),
         ]:
             if command[0] == "adiiva.jobs":
@@ -113,6 +120,18 @@ def main():
                 if (home / "panel.json").exists():
                     env["ADIIVA_RESEARCH_PANEL"] = str(home / "panel.json")
             children.append(subprocess.Popen([sys.executable, "-m", *command], cwd=ROOT, env=env))
+        if args.gateway:
+            sys.path.insert(0, str(ROOT))
+            from adiiva.topics import ALIASES
+
+            env.pop("REVIEW_TOKEN", None)
+            env.update(
+                UPSTREAM=f"http://127.0.0.1:{api_port}",
+                PORT=str(args.port),
+                TOPIC_ALIASES=json.dumps(ALIASES),
+                DATABASE_URL=urls["adiiva_api"] + "?pool_max_conns=8",
+            )
+            children.append(subprocess.Popen([str(binary)], env=env, cwd=ROOT))
         while not stop.exists():
             if any(proc.poll() is not None for proc in children):
                 raise RuntimeError("An application process exited")
