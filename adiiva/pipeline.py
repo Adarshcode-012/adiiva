@@ -153,6 +153,12 @@ def novelty(sql, item):
 
 def generate(doc, writer=None):
     started = time.perf_counter()
+    if (
+        gates.unsafe(doc["title"])
+        or policy.RESTRICTED.search(doc["body"][:350])
+        or gates.POLITICAL.search(doc["body"][:350])
+    ):
+        return policy.abstain()
     items = draft(doc, writer)
     for item in items:
         check(doc, item)
@@ -192,12 +198,6 @@ def run(engine, job):
         return policy.abstain()
     try:
         doc = articles.collect(raw)
-        if (
-            gates.unsafe(doc["title"])
-            or policy.RESTRICTED.search(doc["body"][:350])
-            or gates.POLITICAL.search(doc["body"][:350])
-        ):
-            return policy.abstain()
         return generate(doc)
     except EvidenceError as exc:
         return {**policy.abstain(), "reason": str(exc)}

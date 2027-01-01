@@ -51,7 +51,7 @@ def add(sql, job, topic, item):
     for link in sorted({topic, GROUPS.get(topic, topic)}):
         sql("SELECT pg_advisory_xact_lock(18,%s)", (link,))
         sql(
-            """INSERT INTO topic_claims SELECT %s,coalesce(max(rank),0)+1,%s FROM topic_claims WHERE topic_id=%s""",
-            (link, claim, link),
+            """INSERT INTO topic_claims SELECT %s,coalesce(max(rank),0)+1,%s,%s FROM topic_claims WHERE topic_id=%s""",
+            (link, claim, item["score"], link),
         )
     return claim

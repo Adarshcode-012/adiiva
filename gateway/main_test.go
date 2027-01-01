@@ -58,6 +58,12 @@ func TestLoad(t *testing.T) {
 	testCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	g := gateway{dispatch(testCtx, pool), map[string]int{"venus": 1, "solar system": 2}, http.NotFoundHandler()}
+	mixed := os.Getenv("BENCH_MIXED") == "1"
+	if mixed {
+		for i := 10; i < 1000; i++ {
+			g.aliases[fmt.Sprint("topic ", i)] = i
+		}
+	}
 	var mu sync.Mutex
 	var serverTimes []float64
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,9 +132,22 @@ func TestLoad(t *testing.T) {
 	if total <= 0 || total > 500000 {
 		t.Fatal("Invalid workload")
 	}
-	readers := make([]uuid.UUID, total/10+1)
+	count := total/10 + 1
+	limit := 3
+	if mixed {
+		count = 500
+		limit = 10
+	}
+	readers := make([]uuid.UUID, count)
 	for i := range readers {
 		readers[i] = uuid.New()
+	}
+	if mixed {
+		_, err = pool.Exec(ctx, "INSERT INTO reader_seen SELECT r,n FROM unnest($1::uuid[]) AS r CROSS JOIN generate_series(1,500) n", readers)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Log("mixed: 990 topics, 500 readers, 500 initial claims each, limit 10")
 	}
 	mu.Lock()
 	serverTimes = nil
@@ -144,10 +163,20 @@ func TestLoad(t *testing.T) {
 		}
 		who := readers[i%len(readers)]
 		topic := []string{"Venus", "Solar System"}[(i/len(readers))%2]
+		band, safety := "6-8", "strict"
+		if mixed {
+			topic = fmt.Sprint("topic ", 10+((i%count)*37+i/count)%990)
+			if i%2 == 1 {
+				band = "9-12"
+			}
+			if i%4 < 2 {
+				safety = "standard"
+			}
+		}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			raw, status := send(request{who, uuid.New(), topic, "6-8", "strict", 3})
+			raw, status := send(request{who, uuid.New(), topic, band, safety, limit})
 			elapsed := time.Since(due).Seconds() * 1000
 			var reply struct {
 				Facts []struct {
@@ -162,7 +191,7 @@ func TestLoad(t *testing.T) {
 				errors++
 				return
 			}
-			if len(reply.Facts) != 3 {
+			if len(reply.Facts) != limit {
 				short++
 			}
 			for _, f := range reply.Facts {

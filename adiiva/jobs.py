@@ -1,11 +1,12 @@
 import logging
+import os
 import time
 from uuid import uuid4
 
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import pipeline
+from . import pipeline, usage
 from .articles import EvidenceError
 from .db import make_engine
 
@@ -43,10 +44,9 @@ def enqueue(conn, request_id, topic, mode, parent=None):
         (topic, mode),
     ).scalar()
     if not job:
-        if (
-            sql("SELECT count(*) FROM jobs WHERE created_at>now()-interval '1 minute'").scalar_one()
-            >= 20
-        ):
+        if sql(
+            "SELECT count(*) FROM jobs WHERE created_at>now()-interval '1 minute'"
+        ).scalar_one() >= int(os.getenv("ADIIVA_JOBS_PER_MINUTE", "20")):
             raise Busy
         job = uuid4()
         sql(
@@ -129,8 +129,8 @@ def finish(engine, job, report=None, error=None):
             (status, Jsonb(report) if report else None, error, job["id"]),
         )
         sql(
-            """UPDATE attempts SET ended_at=now(),outcome=%s WHERE job_id=%s AND number=%s""",
-            (error or status, *args),
+            """UPDATE attempts SET ended_at=clock_timestamp(),elapsed_s=extract(epoch FROM clock_timestamp()-started_at),model_calls=%s,outcome=%s WHERE job_id=%s AND number=%s""",
+            (Jsonb(usage.calls.get() or []), error or status, *args),
         )
         return True
 
@@ -139,12 +139,15 @@ def process_one(engine):
     job = reserve(engine)
     if not job:
         return False
+    token = usage.calls.set([])
     try:
         report = run(engine, job)
     except (httpx.HTTPError, EvidenceError) as exc:
         finish(engine, job, error=type(exc).__name__)
     else:
         finish(engine, job, report)
+    finally:
+        usage.calls.reset(token)
     return True
 
 

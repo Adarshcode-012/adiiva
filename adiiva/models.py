@@ -1,10 +1,13 @@
 import hashlib
+import time
 from pathlib import Path
 
 import httpx
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
+
+from . import usage
 
 BERT = "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
 MODELS = {
@@ -50,6 +53,7 @@ def load(root, name, download):
     )
 
     def predict(text, pair=None):
+        started = time.perf_counter()
         token = tokenizer.encode(text, pair)
         data = {
             "input_ids": token.ids,
@@ -57,6 +61,9 @@ def load(root, name, download):
             "token_type_ids": token.type_ids,
         }
         inputs = {i.name: np.array([data[i.name]], dtype=np.int64) for i in session.get_inputs()}
-        return session.run(None, inputs)[0][0]
+        try:
+            return session.run(None, inputs)[0][0]
+        finally:
+            usage.record(name, len(token.ids), time.perf_counter() - started)
 
     return predict

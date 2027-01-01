@@ -17,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rate", type=int, default=2000)
     parser.add_argument("--seconds", type=int, default=10)
+    parser.add_argument("--mixed", action="store_true")
     args = parser.parse_args()
     if not 1 <= args.rate <= 5000 or not 1 <= args.seconds <= 60:
         parser.error("Use 1-5000 requests/s for 1-60 seconds")
@@ -40,6 +41,7 @@ def main():
         env = dict(
             os.environ,
             BENCH_DATABASE_URL=dsn.render_as_string(hide_password=False),
+            BENCH_MIXED="1" if args.mixed else "",
             BENCH_RATE=str(args.rate),
             BENCH_SECONDS=str(args.seconds),
         )
