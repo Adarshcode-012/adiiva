@@ -75,3 +75,16 @@ def test_empty_tiles_start_generation(database):
             assert (
                 c.exec_driver_sql("SELECT count(*) FROM jobs WHERE mode='live'").scalar_one() == 1
             )
+
+
+def test_reuse_matching_legacy_subject(database):
+    from adiiva.publication import topic_for
+
+    with database.begin() as c:
+        sql = c.exec_driver_sql
+        old = sql(
+            "INSERT INTO subjects(entity,label) VALUES('legacy-id','giraffe') RETURNING id"
+        ).scalar_one()
+        sql("INSERT INTO subject_names VALUES ('giraffe',%s)", (old,))
+        assert topic_for(sql, "Giraffe", "Giraffe") == old
+        assert sql("SELECT count(*) FROM subjects").scalar_one() == 1

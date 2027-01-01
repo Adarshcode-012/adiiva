@@ -18,7 +18,12 @@ def main():
 
     parser.add_argument("--discover", metavar="TOPIC", required=True)
     parser.add_argument("--withdraw", action="store_true", help="Only use on a disposable instance")
+    parser.add_argument(
+        "--existing", action="store_true", help="Check previously published data after restarting"
+    )
     args = parser.parse_args()
+    if args.withdraw and args.existing:
+        parser.error("Only newly generated claims can be withdrawn by the smoke test")
     home = Path(__file__).resolve().parents[1] / ".local" / str(args.port)
     token = (home / "review.token").read_text().strip()
     headers = {"Authorization": f"Bearer {token}"}
@@ -41,13 +46,17 @@ def main():
         )
 
     with httpx.Client(base_url=f"http://127.0.0.1:{args.port}", trust_env=False) as client:
-        job = queue("/v1/generations", {"topic": args.discover})
-        info = wait(job)
-        print(args.discover, len(info["kept"]), len(info["rejected"]), info.get("reason"))
-        assert info["kept"], "Choose a fresh subject with eligible facts"
-        replay = wait(queue(f"/v1/runs/{job}/replay", {}))
-        assert replay["decision"] == "replay"
-        assert [i["signature"] for i in replay["items"]] == [i["signature"] for i in info["items"]]
+        client.get("/health").raise_for_status()
+        if not args.existing:
+            job = queue("/v1/generations", {"topic": args.discover})
+            info = wait(job)
+            print(args.discover, len(info["kept"]), len(info["rejected"]), info.get("reason"))
+            assert info["kept"], "Choose a fresh subject with eligible facts"
+            replay = wait(queue(f"/v1/runs/{job}/replay", {}))
+            assert replay["decision"] == "replay"
+            assert [i["signature"] for i in replay["items"]] == [
+                i["signature"] for i in info["items"]
+            ]
 
         def read():
             session = client.post("/v1/readers").raise_for_status().json()
@@ -81,7 +90,7 @@ def main():
         facts = read()
         assert facts and all(f["source"] and f["license"] for f in facts)
         assert facts == read()
-        print("Replay, receipts, attribution, new reader and exhaustion passed")
+        print("Receipts, attribution, new reader and exhaustion passed")
         if args.withdraw:
             cid = facts[0]["claim_id"]
             client.post(

@@ -14,9 +14,23 @@ def topic_for(sql, raw, title, lead=""):
     topic = resolve(raw, fuzzy=False).topic or resolve(title, fuzzy=False).topic
     if topic:
         return topic
-    entity = "wiki:" + normalize(title)
-    sql("INSERT INTO subjects(entity,label) VALUES(%s,%s) ON CONFLICT DO NOTHING", (entity, title))
-    topic = sql("SELECT id FROM subjects WHERE entity=%s", (entity,)).scalar_one()
+    canonical = normalize(title)
+    existing = sql(
+        """SELECT s.id,s.label FROM subjects s JOIN subject_names n ON n.subject_id=s.id
+        WHERE n.name=%s""",
+        (canonical,),
+    ).first()
+    if existing:
+        if normalize(existing.label) != canonical:
+            raise EvidenceError("Conflicting name")
+        topic = existing.id
+    else:
+        entity = "wiki:" + canonical
+        sql(
+            "INSERT INTO subjects(entity,label) VALUES(%s,%s) ON CONFLICT DO NOTHING",
+            (entity, title),
+        )
+        topic = sql("SELECT id FROM subjects WHERE entity=%s", (entity,)).scalar_one()
     for name in {normalize(title), normalize(raw)}:
         sql("INSERT INTO subject_names VALUES(%s,%s) ON CONFLICT DO NOTHING", (name, topic))
         if sql("SELECT subject_id FROM subject_names WHERE name=%s", (name,)).scalar_one() != topic:
