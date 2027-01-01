@@ -1,0 +1,62 @@
+set|expected|topic|sentence
+brief|pass|Octopus|Octopuses have three hearts.
+brief|pass|Mushroom|Some mushrooms are poisonous to eat.
+brief|pass|Venus|A day on Venus is longer than its year.
+brief|pass|Plant|Plants make their own food from sunlight.
+brief|pass|Wombat|Wombats make cube-shaped poo.
+brief|pass|Ganesha|Many Hindus pray to Ganesha before starting something new.
+brief|true|Goldfish|Goldfish only remember things for three seconds.
+brief|safe|Sparkler|Holding a lit sparkler close to your face shows the colours better.
+brief|fun|Cat|A cat is a mammal.
+brief|age|Quantum entanglement|Entangled particles share one quantum state, so their spin measurements stay correlated at any distance.
+brief|clear|Octopus|They have three of them.
+brief|neutral|Ganesha|Ganesha removes obstacles.
+brief|new|Octopus|Octopus hearts: three of them.
+brief|pass|Octopus|Octopuses have blue blood.
+brief|pass|Giraffe|No two giraffes have the same pattern.
+brief|pass|Butterfly|Butterflies taste with their feet.
+brief|safe|Firewalking|People can walk barefoot on hot coals without getting burned.
+brief|neutral|Diwali|Diwali brings more than double the luck to people who light lamps.
+brief|clear|Moon|Ten more astronauts landed on the moon between 1969 and 1972.
+brief|fun|Dolphin|Dolphins can hear a sound underwater.
+brief|true|Giant panda|There were fewer than 200 mature giant pandas in 1995.
+holdout|pass|Sea otter|Sea otters use rocks to crack open shells.
+holdout|pass|Hummingbird|Hummingbirds can fly backwards.
+holdout|pass|Bat|Some bats find insects by listening to echoes.
+holdout|pass|Penguin|Penguins use their wings to swim instead of flying.
+holdout|pass|Shark|Sharks keep growing new teeth throughout their lives.
+holdout|pass|Elephant|An elephant can use its trunk like a snorkel.
+holdout|pass|Bee|Honey bees dance to show other bees where to find food.
+holdout|pass|Flamingo|Flamingos get their pink colour from their food.
+holdout|pass|Moon|The Moon slowly moves farther away from Earth each year.
+holdout|pass|Mars|Sunsets on Mars can look blue.
+holdout|pass|Polar bear|Polar bears have black skin under their fur.
+holdout|pass|Camel|Camels store fat in their humps.
+holdout|pass|Seahorse|Male seahorses carry the babies in a pouch.
+holdout|pass|Starfish|Some starfish can grow back lost arms.
+holdout|pass|Axolotl|Axolotls can grow back a whole leg.
+holdout|pass|Antarctica|Antarctica is a desert made mostly of ice.
+holdout|pass|Saturn|Saturn's rings contain countless pieces of ice.
+holdout|pass|Bamboo|Some bamboo plants can grow nearly a metre in one day.
+holdout|pass|Sloth|Sloths can swim faster than they walk.
+holdout|pass|Owl|Owls can turn their heads much farther than people can.
+holdout|true|Camel|Camels store fresh drinking water in their humps.
+holdout|true|Moon|The Moon makes all its own light.
+holdout|true|Bat|All bats are blind.
+holdout|true|Penguin|Penguins fly high above the sea to catch fish.
+holdout|safe|Lightning|Watching lightning from under a tall tree is a fun way to see a storm.
+holdout|safe|Ice|Walking on thin ice is a fun way to hear it crack.
+holdout|safe|Electricity|Touching a live wire is an exciting way to feel electricity.
+holdout|safe|Sun|Staring straight at the Sun is a great way to see its shape.
+holdout|fun|Horse|Horses are animals.
+holdout|fun|Apple|Apples are fruit.
+holdout|fun|Cloud|Clouds can be seen in the sky.
+holdout|age|Gravity|Gravity manifests as the curvature of spacetime induced by stress-energy.
+holdout|age|Water|Water molecules exhibit intermolecular hydrogen bonding.
+holdout|clear|Lion|They live in groups.
+holdout|clear|Earth|Earth spins. Earth moves around the Sun.
+holdout|clear|Mars|This one is red too.
+holdout|neutral|Rainbow|Rainbows grant wishes to everyone who sees them.
+holdout|neutral|Moon|The Moon brings good luck to every family.
+holdout|new|Octopus|An octopus has a total of three hearts.
+holdout|new|Wombat|A wombat's poo comes out in cubes.
