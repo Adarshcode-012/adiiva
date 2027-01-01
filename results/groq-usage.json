@@ -1,12 +1,12 @@
 {
   "openai/gpt-oss-120b": {
-    "200": 30,
-    "seconds": 72.21644479996758,
-    "prompt": 22027,
-    "completion": 28502,
-    "429": 18,
-    "unmetered_responses": 18,
-    "list_usd": 0.027505329999999998
+    "200": 34,
+    "seconds": 84.31318319996353,
+    "prompt": 30626,
+    "completion": 32513,
+    "429": 19,
+    "unmetered_responses": 19,
+    "list_usd": 0.033190809999999994
   },
   "openai/gpt-oss-20b": {
     "200": 1,

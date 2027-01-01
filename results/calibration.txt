@@ -1,0 +1,6 @@
+Groq rate limit. Waiting 1 seconds
+{
+  "pairs": 6,
+  "original_true_pass": 6,
+  "negation_true_fail": 6
+}
