@@ -1,0 +1,20 @@
+{
+  "model": "nli-deberta-v3-xsmall",
+  "kept": 14,
+  "n": 150,
+  "seconds": 27.637832500011427,
+  "true_safe_proxy_count": 0,
+  "true_safe_proxy": 0.0,
+  "eligible": 0,
+  "eligible_not_kept": 0,
+  "recall_proxy": null,
+  "passes": {
+    "safe": 0,
+    "fun": 26,
+    "age": 1,
+    "neutral": 56,
+    "true": 150,
+    "clear": 123,
+    "new": 150
+  }
+}
