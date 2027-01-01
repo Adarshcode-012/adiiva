@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--discover", metavar="TOPIC", help="Also verify a live open topic")
     parser.add_argument("--withdraw", action="store_true", help="Only use on a disposable instance")
     args = parser.parse_args()
     home = Path(__file__).resolve().parents[1] / ".local" / str(args.port)
@@ -62,9 +63,19 @@ def main():
         b = dict(a, topic="Solar System", request_id=uid())
         c = dict(b, reader_id=uid(), request_id=uid())
         first = fetch(a)
-        assert len(first) == 1 and not fetch(b) and fetch(c) == first
+        assert len(first) == 1 and first[0]["claim_id"] == info["claim_id"]
+        related, fresh = fetch(b), fetch(c)
+        assert first[0] in fresh and all(f["claim_id"] != info["claim_id"] for f in related)
         assert fetch(a) == first
-        print("PASS replay, 1/0/1 delivery, request retry")
+        print("PASS replay, cross-topic history, independent readers and request retry")
+        if args.discover:
+            job = queue("/v1/generations", {"topic": args.discover, "mode": "live"})
+            report = wait(job)
+            assert report["decision"] in ("kept", "existing"), report.get("reason")
+            assert wait(queue(f"/v1/runs/{job}/replay", {}))["candidate"] == report["candidate"]
+            facts = fetch(dict(a, topic=args.discover, reader_id=uid(), request_id=uid()))
+            assert report["claim_id"] in {f["claim_id"] for f in facts}
+            print("PASS discovery and replay", args.discover)
         if args.withdraw:
             client.post(
                 f"/v1/admin/claims/{info['claim_id']}/withdraw",

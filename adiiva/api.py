@@ -10,7 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from . import domains, history, jobs
+from . import discovery, domains, history, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
 from .topics import resolve
@@ -103,7 +103,8 @@ def create_app(engine=None, token=None):
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
         topic = resolve(data.topic, fuzzy=False).topic
-        if topic != 1 and (topic not in domains.RULES or data.mode != "live"):
+        can_discover = topic is None and discovery.normalize(data.topic) != "mercury"
+        if topic != 1 and (data.mode != "live" or not (can_discover or topic in domains.RULES)):
             raise HTTPException(
                 422, "Choose a supported topic and live mode. Fixtures cover Venus only."
             )
@@ -171,45 +172,34 @@ def create_app(engine=None, token=None):
 
     @app.post("/v1/fetch")
     def fetch(data: Fetch):
-        match = resolve(data.topic)
+        match = resolve(data.topic, fuzzy=False)
         if match.choices:
             return {"status": "ambiguous", "choices": match.choices, "facts": []}
         topic = match.topic
-        if not topic:
-            return {"status": "unknown_topic", "facts": []}
         band = 1 if data.band == "6-8" else 2
         risk = 0 if data.safety == "strict" else 1
-        reader = data.reader_id
-        key = str(data.request_id)
         try:
             with engine.begin() as c:
-                history.authorize(c, reader, data.request_id)
-                c.exec_driver_sql(
-                    "SELECT * FROM fetch_facts(%s,%s,%s,%s,%s,%s)",
-                    (reader, key, topic, band, risk, data.limit),
-                ).all()
-                facts = (
-                    c.exec_driver_sql(
-                        """SELECT cl.claim_id,cl.sentence FROM receipts r
-                    CROSS JOIN LATERAL unnest(r.claim_ids,r.versions) WITH ORDINALITY x(id,ver,ord)
-                    JOIN claims cl ON cl.claim_id=x.id AND cl.approved_version=x.ver
-                    JOIN topic_claims tc ON tc.claim_id=cl.claim_id AND tc.topic_id=%s
-                    WHERE r.reader_id=%s AND r.request_id=%s AND cl.active
-                    AND (cl.expires_at IS NULL OR cl.expires_at>statement_timestamp())
-                    AND cl.age_band IN (%s,3) AND cl.risk<=%s
-                    ORDER BY x.ord FOR SHARE OF cl,tc""",
-                        (topic, reader, key, band, risk),
-                    )
-                    .mappings()
-                    .all()
-                )
+                if not topic:
+                    topic = c.exec_driver_sql(
+                        "SELECT subject_id FROM subject_names WHERE name=%s",
+                        (discovery.normalize(data.topic),),
+                    ).scalar()
+                    if not topic:
+                        topic = resolve(data.topic).topic
+                    if not topic:
+                        return {"status": "unknown_topic", "facts": []}
+                result = c.exec_driver_sql(
+                    "SELECT deliver(%s,%s,%s,%s,%s,%s)",
+                    (data.reader_id, data.request_id, topic, band, risk, data.limit),
+                ).scalar_one()
         except DBAPIError as exc:
-            if getattr(exc.orig, "sqlstate", None) == "P0001":
+            code = getattr(exc.orig, "sqlstate", None)
+            if code == "P0001":
                 raise jobs.Conflict from exc
+            if code in {"P0410", "P0422"}:
+                raise HTTPException(int(code[2:]), exc.orig.diag.message_primary) from exc
             raise
-        return JSONResponse(
-            {"status": "ok" if facts else "empty", "facts": [dict(f) for f in facts]},
-            headers={"Cache-Control": "no-store"},
-        )
+        return JSONResponse(result, headers={"Cache-Control": "no-store"})
 
     return app

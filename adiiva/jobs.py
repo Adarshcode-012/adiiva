@@ -1,12 +1,13 @@
 import logging
 import time
 from functools import partial
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import domains, evidence, quality, venus
+from . import discovery, domains, evidence, quality, venus
 from .db import make_engine
 from .topics import resolve
 
@@ -101,6 +102,12 @@ def run(engine, job):
                 "SELECT report FROM jobs WHERE id=%s", (job["parent_id"],)
             ).scalar_one()
         snap = parent["evidence"]
+        if parent["version"] == discovery.VERSION:
+            if not snap:
+                return dict(parent, source_requests=0)
+            result = discovery.verify(snap)
+            quality.record(result["candidate"], parent["candidate"]["reasons"]["new"])
+            return result
         if parent["version"] == "venus-template-v1":
             for source in snap:
                 for obs in source["observations"]:
@@ -115,6 +122,8 @@ def run(engine, job):
                 "new", "unseen" if previous["checks"]["new"] else "existing"
             ),
         )
+    elif not topic and job["mode"] == "live":
+        return discovery.report(job["input"])
     elif rule:
         if job["mode"] != "live":
             raise evidence.EvidenceError("Live sources required")
@@ -137,11 +146,36 @@ def run(engine, job):
     }
 
 
-def publish(conn, job_id, report, topic):
+def publish(conn, job_id, report, topic, raw):
     rule = domains.RULES.get(topic)
     signature = rule.signature if rule else venus.CLAIM
     sql = conn.exec_driver_sql
     sql("SELECT pg_advisory_xact_lock(17,2)")
+    dynamic = topic is None
+    if dynamic:
+        packet = report["evidence"]
+        rule = discovery.rule_for(packet)
+        obs = packet[0]["observation"]
+        titles = parse_qs(urlsplit(packet[0]["url"]).query).get("titles", [])
+        if len(titles) != 1 or discovery.normalize(titles[0]) != discovery.normalize(raw):
+            raise evidence.EvidenceError("Unexpected topic")
+        entity = obs["entity"]
+        signature = f"{entity}:{obs['relation']}"
+        sql(
+            "INSERT INTO subjects(entity,label) VALUES(%s,%s) ON CONFLICT DO NOTHING",
+            (entity, rule.label),
+        )
+        topic = sql("SELECT id FROM subjects WHERE entity=%s", (entity,)).scalar_one()
+        for name in {discovery.normalize(raw), discovery.normalize(rule.label)}:
+            sql(
+                "INSERT INTO subject_names(name,subject_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
+                (name, topic),
+            )
+            if (
+                sql("SELECT subject_id FROM subject_names WHERE name=%s", (name,)).scalar_one()
+                != topic
+            ):
+                return {"decision": "held", "reason": "ambiguous_entity"}
     found = sql("SELECT claim_id,active FROM claims WHERE signature=%s", (signature,)).first()
     candidate = report["candidate"]
     novelty = "unseen" if not found else ("existing" if found.active else "withdrawn")
@@ -149,6 +183,12 @@ def publish(conn, job_id, report, topic):
     controls = report["controls"]
     evaluate = partial(domains.evaluate, rule) if rule else venus.evaluate
     control = partial(domains.controls, rule) if rule else venus.controls
+    if dynamic:
+        evaluate = discovery.evaluate
+
+        def control(packet):
+            return discovery.verify(packet)["controls"]
+
     verified = evaluate(candidate["text"], report["evidence"])
     quality.record(verified, novelty)
     if not controls["cleared"] or controls != control(report["evidence"]) or verified != candidate:
@@ -210,9 +250,12 @@ def finish(engine, job, report=None, error=None):
                 topic = resolve(locked.input, fuzzy=False).topic
                 if topic == 1:
                     evidence.verify_origin(report["evidence"], mode)
+                elif topic is None and mode == "live" and report["version"] == discovery.VERSION:
+                    pass
                 elif topic not in domains.RULES or mode != "live":
                     raise evidence.EvidenceError("Invalid topic")
-                report.update(publish(conn, job["id"], report, topic))
+                if report.get("decision") != "abstained":
+                    report.update(publish(conn, job["id"], report, topic, locked.input))
         sql(
             """UPDATE jobs SET status=%s, report=%s, error=%s,lease_until=NULL,
             ready_at=now()+interval '2 seconds' * attempts WHERE id=%s""",

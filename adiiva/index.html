@@ -102,10 +102,10 @@ function view(flag){
  el('reviewFields').hidden=!flag;el('readFields').hidden=flag
  el('token').required=flag;el('submit').disabled=false
  el('title').textContent=flag?'Check the evidence.':'What makes you curious?'
- el('intro').textContent=flag?'Trace a fact from two sources through seven checks.':'Explore a topic. Each reader gets a fresh set of facts.'
+ el('intro').textContent=flag?'Try any English topic in live mode. We publish only when two sources agree.':'Explore a topic. Each reader gets a fresh set of facts.'
  el('submit').textContent=flag?'Generate and verify →':'Find facts →'
  el('hint').textContent=flag?'Your token stays in this page.':'Reader IDs last for this browser tab.'
- const topics=flag?subjects:['Animals','Geography','History','Solar System','Festivals',...subjects]
+ const topics=flag?subjects:['Animals','Geography','History','Solar System','Festivals','Nature','Chemistry',...subjects]
  el('suggestions').replaceChildren()
  heading(flag?'REVIEW DESK':'EXPLORE','Choose a topic')
  for(const topic of topics){
@@ -157,6 +157,12 @@ async function review(seq,path,data){
   if(run.status==='failed')throw Error('Evidence unavailable. No new publication.')
   if(run.status==='complete'){
    const r=run.report
+   if(!r.candidate){
+    heading('NO VERIFIED FACT',run.input)
+    node('p',(r.reason||'No supporting evidence').replaceAll('_',' '))
+    node('p','No new facts were published. Try a more specific name.')
+    return
+   }
    heading(r.decision.toUpperCase()+'   /   '+run.input,r.candidate.text)
    const tags=node('div','','tags')
    for(const [key,value] of Object.entries(r.candidate.states)){

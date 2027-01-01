@@ -255,6 +255,10 @@ def validate(rule, packet):
 
 def evaluate(rule, text, packet):
     validate(rule, packet)
+    return check_text(rule, text, packet)
+
+
+def check_text(rule, text, packet):
     text = quality.normalize(text)
     truth = (
         "supported"
@@ -267,7 +271,7 @@ def evaluate(rule, text, packet):
     if (
         len(text) <= 140
         and text.startswith(rule.subject + " ")
-        and re.fullmatch(r"[A-Za-z0-9, ]+[.!]", text)
+        and re.fullmatch(r"[^\W_](?:[^\W_]|[ ,'\-])*[.!]", text)
     ):
         reasons["clear"] = "standalone"
     if not extra:

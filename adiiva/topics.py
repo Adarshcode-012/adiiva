@@ -27,6 +27,8 @@ LABELS.update(
         11: "Moon",
         12: "Diwali",
         43: "Festivals",
+        44: "Nature",
+        45: "Chemistry",
         40: "Animals",
         41: "Geography",
         42: "History",

@@ -2,8 +2,6 @@ import hashlib
 import time
 import uuid
 
-from fastapi import HTTPException
-
 WINDOW = 900
 
 
@@ -24,26 +22,6 @@ def erase(conn, reader):
     )
     for table in ("receipts", "reader_seen"):
         conn.exec_driver_sql(f"DELETE FROM {table} WHERE reader_id=%s", (reader,))
-
-
-def authorize(conn, reader, key):
-    lock(conn, reader)
-    if conn.exec_driver_sql(
-        "SELECT 1 FROM revoked_handles WHERE digest=%s", (digest(reader),)
-    ).first():
-        raise HTTPException(410, "Retired reader")
-    if key.version == 7:
-        age = time.time() - (key.int >> 80) / 1000
-        if age < -30:
-            raise HTTPException(422, "Request timestamp is in the future")
-        if age >= WINDOW:
-            raise HTTPException(410, "Request expired")
-    if conn.exec_driver_sql(
-        """SELECT 1 FROM receipts WHERE reader_id=%s AND request_id=%s
-        AND created<=clock_timestamp()-make_interval(secs=>%s)""",
-        (reader, str(key), WINDOW),
-    ).first():
-        raise HTTPException(410, "Request expired")
 
 
 def request_id():
