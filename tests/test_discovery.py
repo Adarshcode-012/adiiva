@@ -99,3 +99,52 @@ def test_dynamic_publication(engine, monkeypatch):
 def test_wrong_subject(engine):
     with engine.begin() as c, pytest.raises(EvidenceError):
         jobs.publish(c, uuid4(), d.verify(gold()), None, "Silver")
+
+
+def test_snapshot_import(engine, monkeypatch):
+    import io
+    import json
+
+    from scripts import snapshots
+
+    original = httpx.Client
+
+    def handle(request):
+        if request.url.host == "www.wikidata.org":
+            return httpx.Response(
+                200,
+                json={
+                    "entities": {
+                        "Q283": {
+                            "id": "Q283",
+                            "labels": {"en": {"value": "water"}},
+                            "sitelinks": {"enwiki": {"title": "Water"}},
+                            "claims": {
+                                key: [
+                                    {"rank": "normal", "mainsnak": {"datavalue": {"value": value}}}
+                                ]
+                                for key, value in {"P662": "962", "P274": "H₂O"}.items()
+                            },
+                        }
+                    }
+                },
+            )
+        return httpx.Response(
+            200, json={"PropertyTable": {"Properties": [{"CID": 962, "MolecularFormula": "H2O"}]}}
+        )
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handle), **kw)
+    )
+    stream = io.StringIO()
+    snapshots.capture(["Water"], stream)
+    row = json.loads(stream.getvalue())
+    assert snapshots.ingest(engine, row) == "kept"
+    assert snapshots.ingest(engine, row) == "existing"
+    first = next(iter(row["records"].values()))
+    first["retrieved_at"] = "2001-01-01T00:00:00+00:00"
+    with pytest.raises(d.Abstain, match="stale_snapshot"):
+        snapshots.ingest(engine, row)
+    first["body"] += " "
+    with pytest.raises(d.Abstain, match="damaged_record"):
+        snapshots.ingest(engine, row)
