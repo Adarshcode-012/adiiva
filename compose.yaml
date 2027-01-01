@@ -1,0 +1,54 @@
+x-service: &service
+  build: .
+  image: adiiva:local
+  restart: unless-stopped
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_SECRET:?set DB_SECRET}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - catalogue:/var/lib/postgresql/data
+  migrate:
+    build: .
+    image: adiiva:local
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_SECRET}@db/postgres
+      API_SECRET: ${API_SECRET:?set API_SECRET}
+      WORKER_SECRET: ${WORKER_SECRET:?set WORKER_SECRET}
+    command: ["python","-m","scripts.release"]
+  api:
+    <<: *service
+    environment:
+      DATABASE_URL: postgresql://adiiva_api:${API_SECRET}@db/postgres
+      REVIEW_TOKEN: ${REVIEW_TOKEN:?set REVIEW_TOKEN}
+    ports:
+      - "127.0.0.1:8765:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request as u;u.urlopen('http://localhost:8000/health',timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+  worker:
+    <<: *service
+    command: ["python","-m","adiiva.jobs"]
+    environment:
+      DATABASE_URL: postgresql://adiiva_worker:${WORKER_SECRET}@db/postgres
+      ADIIVA_MODELS: /models
+    volumes:
+      - ${MODEL_DIR:-./.local/models}:/models:ro
+volumes:
+  catalogue:

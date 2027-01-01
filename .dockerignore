@@ -3,7 +3,13 @@
 !pyproject.toml
 !uv.lock
 !alembic.ini
+!scripts/
+!scripts/release.py
+!scripts/runtime.sql
 !adiiva/
+!scripts/
+!scripts/release.py
+!scripts/runtime.sql
 !adiiva/**
 !migrations/
 !migrations/**

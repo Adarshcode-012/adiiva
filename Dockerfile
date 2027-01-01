@@ -12,5 +12,6 @@ COPY --from=build /app/.venv .venv
 COPY alembic.ini .
 COPY migrations migrations
 COPY adiiva adiiva
+COPY scripts scripts
 USER 10001:10001
 CMD ["sh", "-c", "exec uvicorn adiiva.api:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]

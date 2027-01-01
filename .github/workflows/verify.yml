@@ -1,0 +1,36 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@localhost/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: gateway/go.mod
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest -q
+      - run: uv run python -m scripts.gateway_bench --rate 100 --seconds 1
+      - name: Test deployment and restart
+        run: |
+          for name in DB_SECRET API_SECRET WORKER_SECRET REVIEW_TOKEN; do
+            export "$name=$(openssl rand -hex 32)"
+          done
+          docker compose up --build --wait --wait-timeout 300
+          curl -fsS http://localhost:8765/health
+          docker compose restart api worker
+          curl --retry 20 --retry-connrefused -fsS http://localhost:8765/health
