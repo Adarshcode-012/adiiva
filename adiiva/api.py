@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
@@ -71,6 +72,8 @@ def create_app(engine=None, token=None):
     @app.exception_handler(OperationalError)
     def unavailable(request, exc):
         return JSONResponse({"detail": "Database unavailable"}, 503)
+
+    app.mount("/static", StaticFiles(directory=Path(__file__).with_name("static")), name="static")
 
     @app.get("/", include_in_schema=False)
     def index():

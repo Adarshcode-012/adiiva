@@ -256,6 +256,24 @@ def test_library(api):
     assert page.status_code == 200 and "text/html" in page.headers["content-type"]
     assert TOKEN not in page.text
     assert "Reviewer" in page.text and "Reader" in page.text
+    for asset in ("library.css", "library.js", "compass.svg"):
+        assert f"/static/{asset}" in page.text
+        assert api.get(f"/static/{asset}").status_code == 200
+    for name in (
+        "valley",
+        "mobile",
+        "animals",
+        "space",
+        "history",
+        "geography",
+        "moon",
+        "octopus",
+        "volcanoes",
+        "diwali",
+    ):
+        image = api.get(f"/static/{name}.webp")
+        assert image.status_code == 200 and image.content[8:12] == b"WEBP"
+    assert api.get("/static/api.py").status_code == 404
     assert api.get("/v1/research/search", params={"q": "13C"}).status_code == 401
     assert (
         api.post(

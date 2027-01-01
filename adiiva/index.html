@@ -1,198 +1,128 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ADIIVA · Fact library</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#132f2e;--line:#cfdad0;--accent:#076654}
-body{margin:0;background:#f6f6ee;color:var(--ink);font:16px/1.5 "Segoe UI",sans-serif}
-header,main{max-width:1120px;margin:auto;padding:0 30px}
-header,nav,.bar,.tags{display:flex;align-items:center;gap:12px}
-header{height:84px;justify-content:space-between}
-strong{font-size:24px;letter-spacing:2px}
-button,input,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:inherit;background:white}
-button{cursor:pointer;font-weight:600}
-button:hover{box-shadow:0 0 0 2px #60bc9b}
-button:disabled{opacity:.5}
-nav button{background:none;border-color:transparent;padding:8px 16px}
-nav button[aria-pressed=true]{background:var(--ink);color:white}
-a{color:var(--accent)}
-.hero{border-radius:24px;background:#123e38;color:white;position:relative;overflow:hidden;padding:32px 40px}
-.hero svg{position:absolute;right:0;top:0;height:100%;width:42%}
-h1,h2,p{margin:0}
-h1{font:normal clamp(30px,4vw,46px)/1.16 Georgia;margin:8px 0}
-.hero p{color:#d5e7d6;max-width:60%}
-small{font-weight:700;letter-spacing:2px;color:#abd960;font-size:12px}
-.grid{display:grid;grid-template-columns:330px 1fr;gap:24px;margin:26px 0}
-form,article{border-radius:18px;padding:26px;background:white;border:1px solid var(--line);min-width:0}
-form{align-self:start}
-label{display:block;font-weight:600;font-size:14px;margin:0 0 16px}
-input,select{display:block;width:100%;margin-top:6px;font-size:16px;font-weight:400}
-.primary{background:var(--accent);color:white;border:0;width:100%;padding:14px}
-article{background:#ffffffa8}
-.bar{justify-content:space-between;flex-wrap:wrap}
-article small{color:var(--accent)}
-h2{font:normal 32px/1.23 Georgia;margin:18px 0}
-p{margin-top:10px}
-.tags{flex-wrap:wrap;margin:15px 0;gap:7px}
-.tags span{background:#def1e1;color:#19503a;border-radius:7px;font-size:14px;padding:4px 9px}
-.tags .bad{background:#ffe3d9;color:#943b20}
-.line{padding:14px 0;border-top:1px solid var(--line);margin-top:14px}
-.line p{margin-top:4px}
-.muted{color:#506963;font-size:14px}
-footer{padding:0 0 35px;color:#506963}
-footer a{float:right}
-#output button{margin:10px 8px 0 0}
-[hidden]{display:none!important}
-@media(max-width:760px){.grid{grid-template-columns:1fr}header,main{padding:0 14px}.hero{padding:24px}.hero svg{display:none}.hero p{max-width:100%}nav button{padding:6px}nav{gap:3px}strong{font-size:18px}}
-</style>
-<header><strong>✳ ADIIVA</strong><nav><button id="reader" aria-pressed="true">Reader</button><button id="review" aria-pressed="false">Reviewer</button></nav></header>
-<main>
-<section class="hero">
-<svg viewBox="0 0 420 200" aria-hidden="true">
-<circle cx="235" cy="100" r="125" fill="none" stroke="#396358"/>
-<circle cx="235" cy="100" r="90" fill="none" stroke="#61927b" stroke-dasharray="2 6"/>
-<g transform="rotate(-19 235 100)">
-<circle cx="235" cy="100" r="67" fill="#ffb26f"/>
-<path d="M172 79 Q230 113 297 78 M172 112 Q240 149 296 110 M197 46 Q243 74 275 48" fill="none" stroke="#ec8557" stroke-width="9"/>
-<path d="M168 83 C-12 88 125 157 310 119 Q421 98 302 84" fill="none" stroke="#f1efb8" stroke-width="7"/>
-</g><circle cx="81" cy="103" r="11" fill="#b6db6e"/>
-<path fill="#faf1c5" d="M115 22l4 15 15 4-15 4-4 15-4-15-15-4 15-4ZM355 135l4 15 15 4-15 4-4 15-4-15-15-4 15-4Z"/>
-</svg>
-<small>THE FACT LIBRARY</small><h1 id="title">What makes you curious?</h1>
-<p id="intro">Explore a topic. Each reader gets a fresh set of facts.</p></section>
-<div class="grid">
-<form id="controls">
-<label>Topic<input id="topic" required maxlength="80" value="Octopus" list="suggestions"></label>
-<datalist id="suggestions"></datalist>
-<div id="readFields">
-<label>Demo reader<select id="person"><option>Reader A</option><option>Reader B</option></select></label>
-<div class="bar"><label>Age band<select id="band"><option>6-8</option><option>9-12</option></select></label>
-<label>Safety<select id="safety"><option>strict</option><option>standard</option></select></label></div>
-</div>
-<div id="reviewFields" hidden>
-<label>Reviewer token<input id="token" type="password" autocomplete="off"></label>
-<label>Evidence<select id="mode"><option value="live">Live sources</option><option value="fixture">Venus fixture</option></select></label>
-</div>
-<button class="primary" id="submit">Find facts →</button>
-<p class="muted" id="hint">Reader IDs last for this browser tab.</p>
-</form>
-<article id="output" aria-live="polite"></article>
-</div>
-<footer><a href="/docs">API reference ↗</a>Synthetic readers only · English · Ages 6–12</footer>
-</main>
-<script>
-const el=id=>document.getElementById(id),out=el('output'),uuid=()=>crypto.randomUUID()
-const subjects=['Octopus','Cow','Volcanoes','Lake Baikal','Wright brothers','Apollo 11','Moon','Venus','Mercury (planet)','Diwali']
-let reviewer=false,sequence=0
-function node(tag,text,cls='',parent=out){
- const item=document.createElement(tag)
- item.className=cls
- item.textContent=text
- parent.append(item)
- return item
-}
-function action(text,fn){const b=node('button',text); b.onclick=fn}
-function heading(label,text){out.replaceChildren();node('small',label);node('h2',text)}
-function view(flag){
- reviewer=flag;sequence++
- el('reader').setAttribute('aria-pressed',!flag)
- el('review').setAttribute('aria-pressed',flag)
- el('reviewFields').hidden=!flag;el('readFields').hidden=flag
- el('token').required=flag;el('submit').disabled=false
- el('title').textContent=flag?'Check the evidence.':'What makes you curious?'
- el('intro').textContent=flag?'Try any English topic in live mode. We publish only when two sources agree.':'Explore a topic. Each reader gets a fresh set of facts.'
- el('submit').textContent=flag?'Generate and verify →':'Find facts →'
- el('hint').textContent=flag?'Your token stays in this page.':'Reader IDs last for this browser tab.'
- const topics=flag?subjects:['Animals','Geography','History','Solar System','Festivals','Nature','Chemistry',...subjects]
- el('suggestions').replaceChildren()
- heading(flag?'REVIEW DESK':'EXPLORE','Choose a topic')
- for(const topic of topics){
-  node('option',topic,'',el('suggestions'))
-  action(topic,()=>{el('topic').value=topic;if(!flag)el('controls').requestSubmit()})
- }
-}
-async function api(path,data,privateCall=false){
- const headers={'Content-Type':'application/json'}
- if(privateCall){headers.Authorization='Bearer '+el('token').value.trim();headers['Idempotency-Key']=uuid()}
- const res=await fetch('/v1/'+path,{headers,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined})
- const json=await res.json()
- if(!res.ok)throw Error(typeof json.detail==='string'?json.detail:'Check your input.')
- return json
-}
-async function task(fn){
- const seq=++sequence
- el('submit').disabled=true
- try{await fn(seq)}catch(e){if(seq===sequence)heading('REQUEST STOPPED',e.message)}
- finally{if(seq===sequence)el('submit').disabled=false}
-}
-async function read(seq,topic){
- const person=el('person').value
- let reader=sessionStorage.getItem(person)
- if(!reader){reader=uuid();sessionStorage.setItem(person,reader)}
- const result=await api('fetch',{topic,reader_id:reader,request_id:(await api('request-id',{})).request_id,band:el('band').value,safety:el('safety').value})
- if(seq!==sequence)return
- if(result.choices){
-  heading('CHOOSE A MEANING','Which one did you mean?')
-  for(const choice of result.choices)action(choice,()=>{el('topic').value=choice;el('controls').requestSubmit()})
-  return
- }
- const label=person+'   /   '+topic
- if(!result.facts.length){
-  heading(label,result.status==='unknown_topic'?'No matching topic':'No unseen facts here')
-  node('p','Try another topic or choose a broader category.')
-  return
- }
- out.replaceChildren();node('small',label)
- for(const fact of result.facts)node('h2',fact.sentence,'line')
- node('p',result.facts.length+' delivered · Repeats filtered across topics','muted')
-}
-async function review(seq,path,data){
- heading('CHECKING','Waiting for the worker…')
- const job=(await api(path,data,true)).job_id
- for(let i=0;i<180&&seq===sequence;i++){
-  const run=await api('jobs/'+job,null,true)
-  if(seq!==sequence)return
-  if(run.status==='failed')throw Error('Evidence unavailable. No new publication.')
-  if(run.status==='complete'){
-   const r=run.report
-   if(!r.candidate){
-    heading('NO VERIFIED FACT',run.input)
-    node('p',(r.reason||'No supporting evidence').replaceAll('_',' '))
-    node('p','No new facts were published. Try a more specific name.')
-    return
-   }
-   heading(r.decision.toUpperCase()+'   /   '+run.input,r.candidate.text)
-   const tags=node('div','','tags')
-   for(const [key,value] of Object.entries(r.candidate.states)){
-    const t=node('span',(value==='pass'?'✓ ':'• ')+key,value==='pass'?'':'bad',tags)
-    t.title=r.candidate.reasons[key]
-   }
-   node('p',r.version+' · $'+r.api_usd+' provider cost · '+r.source_requests+' source requests','muted')
-   for(const source of r.evidence){
-    const row=node('div','','line')
-    const link=node('a',new URL(source.url).hostname+' ↗','',row)
-    link.href=source.url;link.target='_blank';link.rel='noreferrer'
-    node('p',source.excerpt||source.observations.map(x=>x.attribute+' '+x.days+' Earth days').join(' · '),'',row)
-   }
-   action('Replay checks',()=>task(s=>review(s,'runs/'+job+'/replay',{})))
-   const a=node('a','Audit record','',out)
-   a.href=URL.createObjectURL(new Blob([JSON.stringify(run,null,2)],{type:'application/json'}))
-   a.download=job+'.json'
-   return
-  }
-  await new Promise(r=>setTimeout(r,600))
- }
- if(seq===sequence)throw Error('Run pending. Check job '+job)
-}
-el('controls').onsubmit=e=>{
- e.preventDefault()
- const topic=el('topic').value.trim()
- task(seq=>reviewer?review(seq,'generations',{topic,mode:el('mode').value}):read(seq,topic))
-}
-el('reader').onclick=()=>view(false)
-el('review').onclick=()=>view(true)
-view(false)
-</script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ADIIVA · Fact library</title>
+    <link rel="icon" href="/static/compass.svg" />
+    <link rel="stylesheet" href="/static/library.css" />
+    <script src="/static/library.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 14l2 2 4-5" />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.5" />
+        <path d="m16 16 5 5" />
+      </symbol>
+      <symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2q4 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3Zm-3.5 10 2.5 2.5 4.5-5" />
+      </symbol>
+      <symbol id="smile" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M9 10v.6m6-.6v.6M8 14q4 5 8 0" />
+      </symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24">
+        <path
+          d="M3 6h2q3 0 5 4l4 6q1 2 4 2h3m-3-3 3 3-3 3M3 18h2q2 0 4.2-3.5m4.9-6.8Q15 6 18 6h3m-3-3 3 3-3 3"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <a class="brand" href="/" aria-label="ADIIVA home">
+        <img src="/static/compass.svg" width="37" height="37" alt="" />ADIIVA
+      </a>
+      <nav aria-label="Library mode">
+        <button id="reader" aria-pressed="true">
+          <svg><use href="#book" /></svg>Reader
+        </button>
+        <button id="review" aria-pressed="false">
+          <svg><use href="#check" /></svg>Reviewer
+        </button>
+      </nav>
+      <label class="profile" id="profile">
+        <span id="avatar">A</span>
+        <select id="person" aria-label="Demo reader">
+          <option>Reader A</option>
+          <option>Reader B</option>
+        </select>
+        <svg><use href="#down" /></svg>
+      </label>
+    </header>
+    <main>
+      <section class="hero">
+        <h1 id="title">What makes you curious?</h1>
+        <form id="controls">
+          <div class="search">
+            <svg><use href="#search" /></svg>
+            <input
+              type="search"
+              id="topic"
+              placeholder="Search for a topic..."
+              aria-label="Topic"
+              required
+              maxlength="80"
+              autocomplete="off"
+            />
+            <button id="submit">
+              <span id="verb">Find facts</span><svg><use href="#right" /></svg>
+            </button>
+          </div>
+          <div id="readFields" class="filters">
+            <label
+              ><svg><use href="#smile" /></svg
+              ><select id="band" aria-label="Age band">
+                <option value="6-8">Ages 6–8</option>
+                <option value="9-12">Ages 9–12</option></select
+              ><svg><use href="#down" /></svg
+            ></label>
+            <label
+              ><svg><use href="#shield" /></svg
+              ><select id="safety" aria-label="Safety">
+                <option value="strict">Strict safety</option>
+                <option value="standard">Standard safety</option></select
+              ><svg><use href="#down" /></svg
+            ></label>
+          </div>
+          <div id="reviewFields" class="filters" hidden>
+            <input
+              id="token"
+              type="password"
+              placeholder="Reviewer token"
+              aria-label="Reviewer token"
+              autocomplete="off"
+            />
+            <label
+              ><select id="mode" aria-label="Evidence">
+                <option value="live">Live sources</option>
+                <option value="fixture">Venus fixture</option></select
+              ><svg><use href="#down" /></svg
+            ></label>
+          </div>
+        </form>
+      </section>
+      <article id="output" aria-live="polite" hidden></article>
+      <section class="explore">
+        <div class="bar">
+          <h2 id="browse">Explore topics</h2>
+          <button id="surprise">
+            <svg><use href="#shuffle" /></svg>Surprise me
+          </button>
+        </div>
+        <div id="topics"></div>
+        <div id="more"></div>
+      </section>
+      <footer>
+        <span id="hint">Demo readers last for this browser tab.</span
+        ><a href="/docs">API reference ↗</a>
+      </footer>
+    </main>
+  </body>
 </html>

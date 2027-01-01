@@ -4,6 +4,8 @@ ADIIVA turns public records into short facts for readers aged 6–12. Reviewers 
 
 **Try it locally.** Follow [setup](#run-locally), open the [library](http://127.0.0.1:8765/) and choose Reviewer. Enter the local token, select Live sources and type Water. After publication, switch to Reader and fetch Water, then Chemistry. The same fact appears once for that reader. Switch readers to see it again. For an offline walkthrough use Venus and the fixture option.
 
+Reader mode supports keyword search, illustrated topics and a random subject with **Surprise me**. Use the profile menu to switch demo readers. Each reader keeps separate history in the same tab. Reviewer mode includes evidence, seven check results, replay and a downloadable audit record. Artwork, styles and scripts are served locally from `adiiva/static`. The layout follows system dark mode, motion and transparency preferences.
+
 ## How it works
 
 1. FastAPI queues reviewer requests in PostgreSQL. A worker resolves the topic, collects two records, checks agreement and writes a constrained sentence. All model experiments run locally. Serving requires no model weights or API keys.
