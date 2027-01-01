@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from adiiva.research import load_panel, resolve_science
+from tests.legacy.research import load_panel, resolve_science
 
 
 def identify(query, index):

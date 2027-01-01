@@ -169,3 +169,32 @@ def finish(conn, locked, mode, report, job):
         raise evidence.EvidenceError("Invalid topic")
     if report.get("decision") != "abstained":
         report.update(publish(conn, job["id"], report, topic, locked.input))
+
+
+def mount(app, protected):
+    import os
+    from pathlib import Path
+    from typing import Annotated
+
+    from fastapi import HTTPException, Query
+    from fastapi.responses import JSONResponse
+
+    from .research import load_panel, resolve_science
+
+    path = os.getenv("ADIIVA_RESEARCH_PANEL")
+    panel = load_panel(Path(path)) if path else {}
+
+    @app.get("/v1/research", dependencies=protected)
+    def research_topics():
+        return {"topics": [entry["topic"] for entry in panel.values()]}
+
+    @app.get("/v1/research/search", dependencies=protected)
+    def search_evidence(q: Annotated[str, Query(min_length=1, max_length=140)]):
+        return resolve_science(q, panel)
+
+    @app.get("/v1/research/{topic}", dependencies=protected)
+    def research_topic(topic: str):
+        entry = panel.get(topic.strip().casefold())
+        if not entry:
+            raise HTTPException(404, "Unknown research topic")
+        return JSONResponse(entry, headers={"Cache-Control": "no-store"})

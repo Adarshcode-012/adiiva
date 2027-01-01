@@ -35,5 +35,7 @@ def test_block_control(engine):
 def test_empty_receipt(engine):
     with engine.begin() as c:
         reader = uuid4()
-        assert not c.exec_driver_sql("SELECT * FROM fetch_facts(%s,'a',1,1,0)", (reader,)).all()
+        assert not c.exec_driver_sql(
+            "SELECT * FROM json_array_elements(deliver(%s,%s,1,1,0,10)->'facts')", (reader, uuid4())
+        ).all()
         assert c.exec_driver_sql("SELECT count(*) FROM receipts").scalar_one() == 1

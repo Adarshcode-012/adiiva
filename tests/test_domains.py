@@ -1,4 +1,4 @@
-from uuid import uuid4
+from uuid import uuid4, uuid5
 
 import pytest
 
@@ -66,7 +66,8 @@ def test_domains_cross_topic_and_replay(engine, monkeypatch):
         def read(key, topic):
             return (
                 c.exec_driver_sql(
-                    "SELECT * FROM fetch_facts(%s,%s,%s,1,0,10)", (reader, key, topic)
+                    "SELECT f->>'claim_id' FROM json_array_elements(deliver(%s,%s,%s,1,0,10)->'facts') f",
+                    (reader, uuid5(reader, key), topic),
                 )
                 .scalars()
                 .all()

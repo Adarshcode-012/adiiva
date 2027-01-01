@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
@@ -15,8 +15,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from . import access, gates, history, jobs
 from . import articles as discovery
 from .db import make_engine
-from .research import load_panel, resolve_science
-from .topics import ALIASES, lookup, resolve
+from .topics import ALIASES, LABELS, lookup, resolve
 
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 auth = HTTPBearer()
@@ -53,7 +52,33 @@ def create_app(engine=None, token=None):
     token = token or os.environ["REVIEW_TOKEN"]
     if len(token) < 24 or not token.isascii():
         raise ValueError("Use a random ASCII review token of at least 24 characters")
-    app = FastAPI(title="ADIIVA · Verified facts", version="0.1.0")
+    import asyncio
+    import logging
+    from contextlib import asynccontextmanager
+
+    def cleanup():
+        with engine.begin() as conn:
+            return history.prune(conn)
+
+    async def maintain():
+        while True:
+            await asyncio.sleep(5)
+            try:
+                while await asyncio.to_thread(cleanup) == 10000:
+                    await asyncio.sleep(0.05)
+            except DBAPIError:
+                logging.getLogger(__name__).warning("Receipt cleanup deferred")
+
+    @asynccontextmanager
+    async def lifespan(app):
+        task = asyncio.create_task(maintain())
+        try:
+            yield
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    app = FastAPI(lifespan=lifespan, title="ADIIVA · Verified facts", version="0.1.0")
 
     sessions = access.Access(os.getenv("ADIIVA_READER_SECRET") or token)
 
@@ -103,23 +128,9 @@ def create_app(engine=None, token=None):
             c.exec_driver_sql("SELECT 1 FROM jobs LIMIT 1")
         return {"status": "ready"}
 
-    path = os.getenv("ADIIVA_RESEARCH_PANEL")
-    panel = load_panel(Path(path)) if path else {}
-
-    @app.get("/v1/research", dependencies=protected)
-    def research_topics():
-        return {"topics": [entry["topic"] for entry in panel.values()]}
-
-    @app.get("/v1/research/search", dependencies=protected)
-    def search_evidence(q: Annotated[str, Query(min_length=1, max_length=140)]):
-        return resolve_science(q, panel)
-
-    @app.get("/v1/research/{topic}", dependencies=protected)
-    def research_topic(topic: str):
-        entry = panel.get(topic.strip().casefold())
-        if not entry:
-            raise HTTPException(404, "Unknown research topic")
-        return JSONResponse(entry, headers={"Cache-Control": "no-store"})
+    fixture = engine.get_execution_options().get("fixture_schema")
+    if fixture:
+        fixture.mount(app, protected)
 
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
@@ -220,7 +231,7 @@ def create_app(engine=None, token=None):
         if not latest:
             from uuid import uuid4
 
-            jobs.enqueue(c, uuid4(), name, "live")
+            jobs.enqueue(c, uuid4(), raw.strip(), "live")
         return {**reply, "state": "preparing", "retry_after": 5}
 
     @app.post("/v1/fetch")
@@ -254,8 +265,16 @@ def create_app(engine=None, token=None):
                         (band, risk, topic),
                     ).scalar()
                     result["state"] = status
-                    if status == "missing" and topic < 40:
-                        return prepare(c, data.topic, "empty")
+                    if status == "missing" and topic in LABELS:
+                        from .publication import GROUPS
+
+                        if topic < 40 and topic != 2:
+                            return prepare(c, LABELS[topic], "empty")
+                        for key, group in GROUPS.items():
+                            if group == topic:
+                                reply = prepare(c, LABELS[key], "empty")
+                                if reply.get("state") == "preparing":
+                                    return reply
         except DBAPIError as exc:
             code = getattr(exc.orig, "sqlstate", None)
             if code == "P0001":

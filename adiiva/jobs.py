@@ -35,11 +35,15 @@ def enqueue(conn, request_id, topic, mode, parent=None):
         .first()
     )
     if row:
-        if (row["input"], row["mode"], row["parent_id"]) != (topic, mode, parent):
+        if (row["input"].strip().lower(), row["mode"], row["parent_id"]) != (
+            topic.strip().lower(),
+            mode,
+            parent,
+        ):
             raise Conflict
         return row["id"]
     job = sql(
-        """SELECT id FROM jobs WHERE input=%s AND mode=%s AND mode!='replay'
+        """SELECT id FROM jobs WHERE lower(trim(input))=lower(trim(%s)) AND mode=%s AND mode!='replay'
             AND status IN ('queued','running')""",
         (topic, mode),
     ).scalar()
@@ -142,10 +146,9 @@ def process_one(engine):
     token = usage.calls.set([])
     try:
         report = run(engine, job)
+        finish(engine, job, report)
     except (httpx.HTTPError, EvidenceError) as exc:
         finish(engine, job, error=type(exc).__name__)
-    else:
-        finish(engine, job, report)
     finally:
         usage.calls.reset(token)
     return True

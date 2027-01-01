@@ -1,6 +1,6 @@
 from psycopg.types.json import Jsonb
 
-from .articles import normalize
+from .articles import EvidenceError, normalize
 from .topics import resolve
 
 GROUPS = {1: 2, 3: 2, 5: 40, 6: 40, 7: 41, 8: 41, 9: 42, 10: 42, 11: 2, 12: 43}
@@ -20,7 +20,7 @@ def topic_for(sql, raw, title, lead=""):
     for name in {normalize(title), normalize(raw)}:
         sql("INSERT INTO subject_names VALUES(%s,%s) ON CONFLICT DO NOTHING", (name, topic))
         if sql("SELECT subject_id FROM subject_names WHERE name=%s", (name,)).scalar_one() != topic:
-            raise ValueError("Conflicting name")
+            raise EvidenceError("Conflicting name")
     pattern = (
         r"^(?:the )?"
         + re.escape(normalize(title))

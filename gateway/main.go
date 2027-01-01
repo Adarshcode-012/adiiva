@@ -97,7 +97,7 @@ func (g gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"detail": http.StatusText(status)})
 		return
 	}
-	if bytes.Contains(result, []byte(`"empty"`)) && topic < 40 {
+	if bytes.Contains(result, []byte(`"empty"`)) && topic < 1000001 {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		g.fallback.ServeHTTP(w, r)
 		return

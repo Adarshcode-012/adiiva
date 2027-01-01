@@ -168,8 +168,8 @@ def test_reviewer_key_and_job_limits(api, engine):
 def test_research_panel(engine, tmp_path, monkeypatch):
     import json
 
-    from adiiva.research import load_panel
-    from adiiva.science import URLS
+    from tests.legacy.research import load_panel
+    from tests.legacy.science import URLS
 
     sources = {}
     groups = {}

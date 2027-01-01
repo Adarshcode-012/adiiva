@@ -41,8 +41,6 @@ const categories = [
   "Solar System",
   "Geography",
   "History",
-  "Nature",
-  "Chemistry",
   "Festivals",
 ];
 const form = el("controls");

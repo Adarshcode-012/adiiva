@@ -1,7 +1,7 @@
 import pytest
 
-from adiiva import science
 from scripts import panel
+from tests.legacy import science
 
 
 def table(names):
@@ -116,7 +116,7 @@ def test_exact_evidence_match(query, expected):
     ],
 )
 def test_reviewer_search(query, status, expected):
-    from adiiva.research import resolve_science
+    from tests.legacy.research import resolve_science
 
     assert resolve_science(query, {"io", "deimos", "c-13"}) == {
         "status": status,

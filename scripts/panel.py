@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from statistics import median
 
-from adiiva.science import URLS, collect
 from scripts.compare_writers import WRITERS, complete, serve, weights
+from tests.legacy.science import URLS, collect
 
 
 def ask(client, pair, swap):

@@ -15,9 +15,9 @@ GRANT SELECT ON topic_claims TO adiiva_worker;
 GRANT INSERT ON claims, topic_claims, publishable_claims TO adiiva_worker;
 GRANT INSERT, SELECT ON verification_batches, candidates TO adiiva_worker;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO adiiva_worker;
-REVOKE EXECUTE ON FUNCTION new_claim_id(int), fetch_facts(uuid,text,int,int,int,int) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION new_claim_id(int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION new_claim_id(int) TO adiiva_worker;
-GRANT EXECUTE ON FUNCTION fetch_facts(uuid,text,int,int,int,int) TO adiiva_api;
+
 
 GRANT SELECT ON subjects,subject_names,alternate_names TO adiiva_api;
 GRANT SELECT,INSERT ON subjects,subject_names,alternate_names TO adiiva_worker;
