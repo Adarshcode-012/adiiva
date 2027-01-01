@@ -1,0 +1,24 @@
+Groq rate limit. Waiting 8.0 seconds
+Groq rate limit. Waiting 8.0 seconds
+Groq rate limit. Waiting 2.0 seconds
+Groq rate limit. Waiting 9.0 seconds
+Groq rate limit. Waiting 1 seconds
+Groq rate limit. Waiting 5.0 seconds
+Groq rate limit. Waiting 8.0 seconds
+Groq rate limit. Waiting 9.0 seconds
+{
+  "brief": {
+    "cases": 21,
+    "decision_correct": 15,
+    "specific_check_correct": 13,
+    "false_accepts": 6,
+    "false_rejects": 0
+  },
+  "holdout": {
+    "cases": 40,
+    "decision_correct": 34,
+    "specific_check_correct": 32,
+    "false_accepts": 6,
+    "false_rejects": 0
+  }
+}

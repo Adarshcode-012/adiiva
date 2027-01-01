@@ -3,8 +3,8 @@
 import csv
 import json
 import sys
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
 
 def cases():
@@ -44,13 +44,14 @@ if __name__ == "__main__":
     else:
         from adiiva.hosted import judge
 
-        history = [rows[0]["sentence"], rows[4]["sentence"]]
-        requests = [
-            {
-                "topic": r["topic"],
-                "candidate": r["sentence"],
-                "previous": history if r["expected"] == "new" else [],
-            }
-            for r in rows
-        ]
-        score(rows, [v["failures"] for v in judge(requests)])
+        history = {}
+        requests = []
+        for r in rows:
+            previous = history.setdefault(r["topic"], [])
+            requests.append(
+                {"topic": r["topic"], "candidate": r["sentence"], "previous": previous.copy()}
+            )
+            previous.append(r["sentence"])
+        votes = list(judge(requests, evaluation=True))
+        Path(".local/votes.json").write_text(json.dumps(votes))
+        score(rows, [v["failures"] for v in votes])

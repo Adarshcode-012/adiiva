@@ -1,0 +1,1 @@
+{"topic": "Octopus", "revision": "11105906", "inputs": 10, "proposals": 10, "within_limit": 10, "usage": {"call": "eaca436fab26ca64e3c7218ac6bfc3d07118b06dd0af484ca1d6db3737609753", "model": "openai/gpt-oss-20b", "input_tokens": 507, "output_tokens": 233, "list_usd": 0.00017007}}
