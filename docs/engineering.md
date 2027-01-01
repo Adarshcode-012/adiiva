@@ -16,7 +16,7 @@ The worker searches Simple English Wikipedia before English Wikipedia. It strips
 
 The Go gateway accelerates known names. FastAPI handles discovery, spelling and alternate names. Ambiguous matches ask the reader to choose. An unknown subject can queue work without making inference part of the read request. If generation cannot produce suitable material, returning an empty result is intentional.
 
-The design follows the visible brief. White, tiny PDF lines requesting a custom header, a section title and an extra sample field were found and deliberately excluded.
+On upgrade, an exact normalized title and matching stored label reuse the previous subject ID. Conflicting aliases stop publication. The design follows the visible brief. White, tiny PDF lines requesting a custom header, a section title and an extra sample field were found and deliberately excluded.
 
 # Why a candidate can fail
 
@@ -38,7 +38,7 @@ Signatures, changed-value checks and embedding similarity screen repeats. A per-
 
 ## Frozen article experiment
 
-The database export contains 150 proposals over 10 topics. The pipeline kept 14 and rejected 136. Tiger yielded no keeps. Repeat candidate signature overlap was 1.0 on each frozen article. That measures reproducibility of the draft set, not agreement with external reality or stable output after a source edit.
+The database export contains 150 proposals over 10 topics. The pipeline kept 14, rejected 135 and held 1 for a possible changed value. Tiger yielded no keeps. Repeat candidate signature overlap was 1.0 on each frozen article. That measures reproducibility of the draft set, not agreement with external reality or stable output after a source edit.
 
 ## Writer comparison
 
@@ -48,13 +48,13 @@ Each writer proposed a first choice on the same evidence. Qwen passed all checks
 
 Qwen and SmolLM each repeated the same six-bit response on 143 of 150 items. DeBERTa marked every claim supported and none safe. These votes cannot establish precision or recall. The recall denominator is empty. There was no manual labelling. A stronger independent judge should first distinguish controlled corruptions, then measure disagreement on both kept and rejected items. Catalogue novelty requires a separate history check.
 
-Results are traceable to results/topics.txt, summary.json and independent.json. Per-axis writer counts, vote distributions, token counts and times are recorded there. The sample is narrow and dominated by animals.
+Results are traceable to results/topics.txt, summary.json and independent.json. Per-axis writer counts, vote distributions, token counts and times are recorded there. Writer novelty uses normalized exact matches within the comparison. The generative judges scored six axes and left novelty to code. The sample is narrow and dominated by animals.
 
 # Capacity and operating cost
 
 ## Prototype measurements
 
-Cached generation achieved 0.5904 keeps per second against 1.1574 required for 100,000 per day. Collection time is excluded. The indexed mixed run before authentication served 2,049.8 requests per second with server p99 of 151.71 ms. This misses the 50 ms goal. The workload uses 990 topic aliases, 500 readers with 500 previous claims each and a limit of 10. See results/mixed.txt and capacity.json.
+Serial generation reached 0.5904 keeps per second. Three concurrent workers reached 1.3639 with matching decisions against 1.1574 required for 100,000 per day. The parallel run excludes model startup and both use frozen articles. Sustained live throughput is unknown. Signed fetches initially took 63.46 ms at server p99. After increasing database buffers the run reached 2,049.9 requests per second with 38.19 ms server p99 and 168.46 ms client p99. An identical repeat hit 337.54 ms server p99. The 50 ms target is unresolved. Both runs had zero errors or duplicates. The workload uses 990 topic aliases, 500 readers with 500 previous claims each and a limit of 10. See results/parallel.json, signed.txt, buffer.txt, repeat.txt and capacity.json.
 
 ## Growth and monthly budget
 

@@ -27,7 +27,8 @@ def main():
         "topics": len(selected),
         "items": len(rows),
         "kept": len(keep),
-        "rejected": len(rows) - len(keep),
+        "rejected": sum(row["decision"] == "rejected" for row in rows),
+        "held": sum(row["decision"] == "held" for row in rows),
         "batch_seconds": duration,
         "kept_per_second_cached": len(keep) / duration,
         "provider_usd_per_1000_kept": 1000
@@ -50,6 +51,11 @@ def main():
         judges[path.stem] = {
             "cases": len(refs),
             "votes": Counter(votes[-1]),
+            "yes_by_axis": {
+                axis: sum(bits[i] == "1" for bits in votes[-1])
+                for i, axis in enumerate(gates.GATES[:-1])
+            },
+            "provider_usd": sum(r["usage"]["provider_usd"] for r in refs),
             "seconds": sum(r["usage"]["seconds"] for r in refs),
             "tokens": sum(r["usage"]["total_tokens"] for r in refs),
         }

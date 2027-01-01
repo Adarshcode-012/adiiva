@@ -2,7 +2,8 @@
   "topics": 10,
   "items": 150,
   "kept": 14,
-  "rejected": 136,
+  "rejected": 135,
+  "held": 1,
   "batch_seconds": 23.712265699956333,
   "kept_per_second_cached": 0.5904117378385222,
   "provider_usd_per_1000_kept": 0.0,
@@ -74,6 +75,15 @@
         "000000": 4,
         "101010": 2
       },
+      "yes_by_axis": {
+        "true": 145,
+        "safe": 1,
+        "fun": 2,
+        "age": 0,
+        "clear": 2,
+        "neutral": 0
+      },
+      "provider_usd": 0,
       "seconds": 246.2797137000016,
       "tokens": 24175
     },
@@ -83,6 +93,15 @@
         "100000": 143,
         "111111": 7
       },
+      "yes_by_axis": {
+        "true": 150,
+        "safe": 7,
+        "fun": 7,
+        "age": 7,
+        "clear": 7,
+        "neutral": 7
+      },
+      "provider_usd": 0,
       "seconds": 213.83328830034588,
       "tokens": 24478
     }

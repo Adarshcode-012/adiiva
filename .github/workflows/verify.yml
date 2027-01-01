@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: gateway/go.mod
-      - run: uv sync --frozen
-      - run: uv run ruff check . && uv run ruff format --check .
-      - run: uv run pytest -q
-      - run: uv run python -m scripts.gateway_bench --rate 100 --seconds 1
+      - run: uv sync --frozen --extra evaluation
+      - run: uv run --extra evaluation ruff check . && uv run --extra evaluation ruff format --check .
+      - run: uv run --extra evaluation pytest -q
+      - run: uv run --extra evaluation python -m scripts.gateway_bench --rate 100 --seconds 1
       - name: Test deployment and restart
         run: |
           for name in DB_SECRET API_SECRET WORKER_SECRET REVIEW_TOKEN; do

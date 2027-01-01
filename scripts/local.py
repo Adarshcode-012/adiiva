@@ -45,6 +45,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--db-port", type=int, default=55431)
     parser.add_argument("--gateway", action="store_true", help="Build and run the Go fetch gateway")
+    parser.add_argument("--workers", type=int, choices=range(1, 9), default=1)
     args = parser.parse_args()
     home = ROOT / ".local" / str(args.port)
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -71,7 +72,8 @@ def main():
     env = dict(
         os.environ, DATABASE_URL=f"postgresql://adiiva:{pw}@127.0.0.1:{args.db_port}/postgres"
     )
-    env["ADIIVA_READER_SECRET"] = secret(home / "reader.key")
+    env.setdefault("ADIIVA_JOBS_PER_MINUTE", "120")
+    reader_secret = secret(home / "reader.key")
     token = secret(home / "review.token")
     if not (home / "db" / "PG_VERSION").exists():
         pg(
@@ -91,7 +93,7 @@ def main():
         "-l",
         home / "postgres.log",
         "-o",
-        f"-p {args.db_port} -h 127.0.0.1 -c shared_buffers=128MB -c max_connections=40",
+        f"-p {args.db_port} -h 127.0.0.1 -c shared_buffers=256MB -c max_connections=40",
         "-w",
         "start",
     )
@@ -101,7 +103,7 @@ def main():
         )
         urls = runtime_urls(home, env["DATABASE_URL"], args.db_port)
         for command in [
-            ("adiiva.jobs",),
+            *([("adiiva.jobs",)] * args.workers),
             (
                 "uvicorn",
                 "adiiva.api:create_app",
@@ -117,6 +119,7 @@ def main():
                 env.pop("REVIEW_TOKEN", None)
             else:
                 env["DATABASE_URL"] = urls["adiiva_api"]
+                env["ADIIVA_READER_SECRET"] = reader_secret
                 env["REVIEW_TOKEN"] = token
             children.append(subprocess.Popen([sys.executable, "-m", *command], cwd=ROOT, env=env))
         if args.gateway:
@@ -131,6 +134,7 @@ def main():
                 DATABASE_URL=urls["adiiva_api"] + "?pool_max_conns=8",
             )
             children.append(subprocess.Popen([str(binary)], env=env, cwd=ROOT))
+        print(f"ADIIVA listening at http://127.0.0.1:{args.port}", flush=True)
         while not stop.exists():
             if any(proc.poll() is not None for proc in children):
                 raise RuntimeError("An application process exited")
