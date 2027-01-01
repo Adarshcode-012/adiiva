@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from adiiva import jobs
+from tests.legacy import evidence, quality, venus
 
 
 def submit(engine, mode="fixture", key=None):
@@ -47,7 +48,7 @@ def test_failed_live_run(engine, monkeypatch):
     def fail(mode):
         raise httpx.ConnectError("offline")
 
-    monkeypatch.setattr(jobs.evidence, "collect", fail)
+    monkeypatch.setattr(evidence, "collect", fail)
     submit(engine, "live")
     for _ in range(3):
         with engine.begin() as c:
@@ -60,7 +61,7 @@ def test_failed_live_run(engine, monkeypatch):
 
 
 def test_broken_verifier_holds_batch(engine, monkeypatch):
-    monkeypatch.setattr(jobs.venus, "compare", lambda *_: "supported")
+    monkeypatch.setattr(venus, "compare", lambda *_: "supported")
     submit(engine)
     assert jobs.process_one(engine)
     with engine.connect() as c:
@@ -91,8 +92,8 @@ def test_reconstruct_approved_fact(engine):
           JOIN candidates ca USING(candidate_id)
           JOIN jobs j ON j.id=ca.job_id
           JOIN attempts a ON a.job_id=j.id AND a.number=j.attempts""").one()
-    verified = jobs.venus.evaluate(text, report["evidence"])
-    jobs.quality.record(verified, "unseen")
+    verified = venus.evaluate(text, report["evidence"])
+    quality.record(verified, "unseen")
     assert verified == report["candidate"]
     assert all(verified["checks"].values())
     assert report["api_usd"] == cost == 0 and report["compute_usd"] is None
@@ -100,7 +101,7 @@ def test_reconstruct_approved_fact(engine):
 
 def test_replayed_fixture_cannot_be_used_as_live_evidence(engine, monkeypatch):
     submit(engine, "live")
-    monkeypatch.setattr(jobs.evidence, "collect", lambda _: jobs.evidence.fixture())
+    monkeypatch.setattr(evidence, "collect", lambda _: evidence.fixture())
     assert jobs.process_one(engine)
     with engine.connect() as c:
         assert c.exec_driver_sql("SELECT status,error FROM jobs").one() == (

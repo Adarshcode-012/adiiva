@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from adiiva import domains, evidence, quality, venus
+from tests.legacy import domains, evidence, quality, venus
 
 
 def score(rule, packet):

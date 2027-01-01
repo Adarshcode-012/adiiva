@@ -12,9 +12,10 @@ from uuid import uuid4
 import httpx
 from psycopg.types.json import Jsonb
 
-from adiiva import discovery, jobs
+from adiiva import jobs
 from adiiva.db import make_engine
 from adiiva.topics import resolve
+from tests.legacy import discovery
 
 
 class Archive:

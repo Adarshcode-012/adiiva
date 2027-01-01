@@ -1,6 +1,6 @@
 import pytest
 
-from adiiva import evidence, quality, venus
+from tests.legacy import evidence, quality, venus
 
 SUPPORTED = "Venus takes longer to spin once than to go around the Sun!"
 

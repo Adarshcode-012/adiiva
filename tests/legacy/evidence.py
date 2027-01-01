@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 import httpx
 from bs4 import BeautifulSoup
 
+from adiiva.articles import EvidenceError
+
 NASA = "https://science.nasa.gov/venus/venus-facts/"
 ESA = "https://www.esa.int/articles/about-us/directorates/science/venus-express/venusian-geography"
 SOURCES = {
@@ -17,10 +19,6 @@ SOURCES = {
         r"one rotation, or sidereal day, takes (\d+) Earth days\. This is longer than the Venusian year, (\d+) Earth days",
     ),
 }
-
-
-class EvidenceError(Exception):
-    pass
 
 
 def extract(source: str, html: str) -> dict:

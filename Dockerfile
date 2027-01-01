@@ -3,7 +3,7 @@ FROM python:3.13-slim AS build
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --no-cache
+RUN uv sync --frozen --no-dev --extra evaluation --no-install-project --no-cache
 
 FROM python:3.13-slim
 WORKDIR /app

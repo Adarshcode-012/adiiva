@@ -2,8 +2,9 @@ from uuid import uuid4
 
 import pytest
 
-from adiiva import domains, jobs, quality
-from adiiva.evidence import EvidenceError
+from adiiva import jobs
+from tests.legacy import domains, quality
+from tests.legacy.evidence import EvidenceError
 
 
 def packet(rule):
@@ -81,8 +82,8 @@ def test_domains_cross_topic_and_replay(engine, monkeypatch):
 
 
 def test_measures_controlled_cases():
-    from scripts.evaluation import score
     from scripts.load_test import percentiles
+    from tests.legacy.evaluation import score
 
     for rule in domains.RULES.values():
         assert score(rule, packet(rule)) == {"tp": 2, "tn": 4, "fp": 0, "fn": 0}

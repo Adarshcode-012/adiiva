@@ -34,4 +34,6 @@ def database():
 
 @pytest.fixture
 def engine(database):
-    return database.execution_options(fixture_schema=True)
+    from tests.legacy import adapter
+
+    return database.execution_options(fixture_schema=adapter)

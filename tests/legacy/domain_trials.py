@@ -6,8 +6,8 @@ import time
 from pathlib import Path
 from statistics import median
 
-from adiiva import domains, quality
 from scripts.compare_writers import WRITERS, complete, serve, weights
+from tests.legacy import domains, quality
 
 
 def trial(writer, packets):

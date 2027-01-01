@@ -12,7 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from . import discovery, domains, history, jobs
+from . import articles as discovery
+from . import history, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
 from .topics import ALIASES, resolve
@@ -116,7 +117,9 @@ def create_app(engine=None, token=None):
             and discovery.appropriate(name)
             and not get_close_matches(name, ALIASES, n=1, cutoff=0.76)
         )
-        if topic != 1 and (data.mode != "live" or not (can_discover or topic in domains.RULES)):
+        if topic != 1 and (
+            data.mode != "live" or not (can_discover or topic is not None and topic < 40)
+        ):
             raise HTTPException(
                 422, "Choose a supported topic and live mode. Fixtures cover Venus only."
             )

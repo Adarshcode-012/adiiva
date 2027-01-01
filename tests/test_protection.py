@@ -26,12 +26,12 @@ def test_generation_is_live_and_cannot_serve_fixtures(database):
 
 @pytest.mark.parametrize("topic", ["Sarin", "methamphetamine", "heroin", "arsenic trioxide"])
 def test_compounds_cannot_reach_publication(database, topic, monkeypatch):
-    from adiiva import discovery
+    from adiiva import articles
 
     def unexpected(*_):
         pytest.fail("unsafe subject reached source collection")
 
-    monkeypatch.setattr(discovery, "report", unexpected)
+    monkeypatch.setattr(articles, "collect", unexpected)
     with database.begin() as c:
         jobs.enqueue(c, uuid4(), topic, "live")
     assert jobs.process_one(database)

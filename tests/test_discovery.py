@@ -3,9 +3,9 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from adiiva import discovery as d
 from adiiva import jobs
-from adiiva.evidence import EvidenceError
+from tests.legacy import discovery as d
+from tests.legacy.evidence import EvidenceError
 
 
 def collect(properties, source, title="Gold", description="element"):
@@ -105,7 +105,7 @@ def test_snapshot_import(engine, monkeypatch):
     import io
     import json
 
-    from scripts import snapshots
+    from tests.legacy import snapshots
 
     original = httpx.Client
 

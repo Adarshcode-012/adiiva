@@ -12,7 +12,7 @@ from statistics import median
 
 import httpx
 
-from adiiva import evidence, quality, venus
+from tests.legacy import evidence, quality, venus
 
 WRITERS = {
     "SmolLM2-360M-Instruct-Q4_K_M.gguf": (

@@ -1,7 +1,7 @@
 import pytest
 
-from adiiva.evidence import EvidenceError, collect, extract
-from adiiva.venus import compare, generate, periods
+from tests.legacy.evidence import EvidenceError, collect, extract
+from tests.legacy.venus import compare, generate, periods
 
 
 @pytest.mark.parametrize(

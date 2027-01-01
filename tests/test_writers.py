@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from adiiva import evidence
 from scripts.compare_writers import measure, prompt, verify, write
+from tests.legacy import evidence
 
 
 def test_writer_request():
