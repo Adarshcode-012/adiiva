@@ -7,7 +7,7 @@ from uuid import uuid4
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import discovery, domains, evidence, quality, venus
+from . import discovery, domains, evidence, policy, quality, venus
 from .db import make_engine
 from .topics import resolve
 
@@ -95,12 +95,21 @@ def reserve(engine):
 
 def run(engine, job):
     topic = resolve(job["input"], fuzzy=False).topic
+    isolated = engine.get_execution_options().get("fixture_schema")
+    if (
+        not isolated
+        and job["mode"] != "replay"
+        and (job["mode"] != "live" or not policy.allowed(job["input"]))
+    ):
+        return policy.abstain()
     rule = domains.RULES.get(topic)
     if job["mode"] == "replay":
         with engine.connect() as conn:
             parent = conn.exec_driver_sql(
                 "SELECT report FROM jobs WHERE id=%s", (job["parent_id"],)
             ).scalar_one()
+        if not parent.get("candidate"):
+            return dict(parent, source_requests=0)
         snap = parent["evidence"]
         if parent["version"] == discovery.VERSION:
             if not snap:
@@ -151,6 +160,8 @@ def publish(conn, job_id, report, topic, raw):
     signature = rule.signature if rule else venus.CLAIM
     sql = conn.exec_driver_sql
     sql("SELECT pg_advisory_xact_lock(17,2)")
+    if not conn.get_execution_options().get("fixture_schema") and not policy.allowed(raw):
+        return {"decision": "held", "reason": "outside_topic_policy"}
     dynamic = topic is None
     if dynamic:
         packet = report["evidence"]
@@ -212,8 +223,8 @@ def publish(conn, job_id, report, topic, raw):
         return {"decision": decision, "batch_id": batch}
     claim = sql(
         """INSERT INTO claims(claim_id,age_band,risk,sentence,signature)
-        VALUES(new_claim_id(%s),3,0,%s,%s) RETURNING claim_id""",
-        (topic, candidate["text"], signature),
+        VALUES(new_claim_id(%s),%s,%s,%s,%s) RETURNING claim_id""",
+        (topic, *policy.audience(candidate["text"]), candidate["text"], signature),
     ).scalar_one()
     sql(
         "INSERT INTO publishable_claims(claim_id,candidate_id,batch_id) VALUES(%s,%s,%s)",
@@ -248,7 +259,11 @@ def finish(engine, job, report=None, error=None):
                 report["decision"] = "replay"
             else:
                 topic = resolve(locked.input, fuzzy=False).topic
-                if topic == 1:
+                if report.get("decision") == "abstained":
+                    pass
+                elif mode == "fixture" and not conn.get_execution_options().get("fixture_schema"):
+                    raise evidence.EvidenceError("Fixtures are disabled")
+                elif topic == 1:
                     evidence.verify_origin(report["evidence"], mode)
                 elif topic is None and mode == "live" and report["version"] == discovery.VERSION:
                     pass

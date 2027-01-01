@@ -45,7 +45,7 @@ def main():
 
     with httpx.Client(base_url=f"http://127.0.0.1:{args.port}", trust_env=False) as client:
         client.get("/health").raise_for_status()
-        mode = "live" if args.live else "fixture"
+        mode = "live"
         job = queue("/v1/generations", {"topic": "Venus", "mode": mode})
         info = wait(job)
         print(mode, job, info["decision"], info["candidate"]["text"])

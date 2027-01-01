@@ -35,7 +35,9 @@ def api(engine):
 
 
 def publish(api, engine):
-    response = api.post("/v1/generations", headers=headers(), json={"topic": "Venus"})
+    response = api.post(
+        "/v1/generations", headers=headers(), json={"topic": "Venus", "mode": "fixture"}
+    )
     assert response.status_code == 202
     assert jobs.process_one(engine)
     job = response.json()["job_id"]

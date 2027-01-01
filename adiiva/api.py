@@ -1,5 +1,6 @@
 import os
 import secrets
+from difflib import get_close_matches
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
@@ -14,7 +15,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from . import discovery, domains, history, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
-from .topics import resolve
+from .topics import ALIASES, resolve
 
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 auth = HTTPBearer()
@@ -26,7 +27,7 @@ class Input(BaseModel):
 
 class Generation(Input):
     topic: str = Field(min_length=1, max_length=80)
-    mode: Literal["fixture", "live"] = "fixture"
+    mode: Literal["fixture", "live"] = "live"
 
 
 class Fetch(Input):
@@ -106,7 +107,15 @@ def create_app(engine=None, token=None):
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
         topic = resolve(data.topic, fuzzy=False).topic
-        can_discover = topic is None and discovery.normalize(data.topic) != "mercury"
+        if data.mode == "fixture" and not engine.get_execution_options().get("fixture_schema"):
+            raise HTTPException(422, "Fixtures are disabled")
+        name = discovery.normalize(data.topic)
+        can_discover = (
+            topic is None
+            and name not in {"unknown", "mercury"}
+            and discovery.appropriate(name)
+            and not get_close_matches(name, ALIASES, n=1, cutoff=0.76)
+        )
         if topic != 1 and (data.mode != "live" or not (can_discover or topic in domains.RULES)):
             raise HTTPException(
                 422, "Choose a supported topic and live mode. Fixtures cover Venus only."

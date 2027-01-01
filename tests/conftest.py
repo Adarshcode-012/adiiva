@@ -9,7 +9,7 @@ from adiiva.db import make_engine
 
 
 @pytest.fixture
-def engine():
+def database():
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.fail("Set TEST_DATABASE_URL to a disposable PostgreSQL database")
@@ -24,8 +24,14 @@ def engine():
             cfg.attributes["connection"] = conn
             command.upgrade(cfg, "head")
         yield db
+
     finally:
         db.dispose()
         with admin.begin() as conn:
             conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
         admin.dispose()
+
+
+@pytest.fixture
+def engine(database):
+    return database.execution_options(fixture_schema=True)
