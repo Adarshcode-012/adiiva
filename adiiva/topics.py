@@ -67,6 +67,8 @@ def trigrams(text: str) -> set[str]:
 def resolve(raw: str, *, fuzzy: bool = True) -> Resolution:
     name = unicodedata.normalize("NFKC", raw).casefold()
     name = " ".join(re.sub(r"[()-]", " ", name).split())
+    if name == "apollo":
+        return Resolution(choices=("Apollo 11", "Apollo (god)", "Apollo program"))
     if name == "mercury":
         return Resolution(choices=(LABELS[3], LABELS[4]))
     if name == "solar systems":
@@ -85,3 +87,42 @@ def resolve(raw: str, *, fuzzy: bool = True) -> Resolution:
     if scores[top] >= 0.72 and scores[top] - scores[second] >= 0.15:
         return Resolution(top)
     return Resolution()
+
+
+def lookup(conn, raw):
+    normalized = unicodedata.normalize("NFKC", raw).casefold().strip()
+    match = resolve(normalized, fuzzy=False)
+    if match.topic or match.choices:
+        return match
+    names = [normalized]
+    if normalized.startswith("the "):
+        names.append(normalized[4:])
+    for name in tuple(names):
+        if name.endswith("s"):
+            names.extend([name[:-1], name.removesuffix("es")])
+        if name.endswith("ies"):
+            names.append(name[:-3] + "y")
+    direct = conn.exec_driver_sql(
+        """
+    SELECT n.name,s.id,s.label FROM (SELECT * FROM subject_names UNION ALL SELECT * FROM alternate_names) n
+    JOIN subjects s ON s.id=n.subject_id WHERE n.name=ANY(%s)
+    ORDER BY array_position(%s::text[],n.name),s.id""",
+        (names, names),
+    ).all()
+    if direct:
+        options = {r.id: r.label for r in direct if r.name == direct[0].name}
+        if len(options) > 1:
+            return Resolution(choices=tuple(options.values()))
+        return Resolution(direct[0].id)
+    rows = conn.exec_driver_sql(
+        """SELECT s.id,s.label,max(public.similarity(n.name,%s)) AS score
+        FROM (SELECT * FROM subject_names UNION ALL SELECT * FROM alternate_names) n JOIN subjects s ON n.subject_id=s.id
+        WHERE n.name OPERATOR(public.%%) %s GROUP BY s.id,s.label ORDER BY score DESC,s.id LIMIT 3""",
+        (normalized, normalized),
+    ).all()
+    if rows and rows[0].score >= 0.55:
+        choices = [r.label for r in rows if r.score > rows[0].score - 0.12]
+        if len(choices) > 1:
+            return Resolution(choices=tuple(choices))
+        return Resolution(rows[0].id)
+    return resolve(raw)

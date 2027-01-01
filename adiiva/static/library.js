@@ -114,8 +114,9 @@ function view(flag) {
     }
   }
 }
-async function api(path, data, privateCall = false) {
+async function api(path, data, privateCall = false, readerKey) {
   const headers = { "Content-Type": "application/json" };
+  if (readerKey) headers["X-Reader-Token"] = readerKey;
   if (privateCall) {
     headers.Authorization = "Bearer " + el("token").value.trim();
     headers["Idempotency-Key"] = uuid();
@@ -145,20 +146,26 @@ async function task(fn) {
 async function read(seq, topic) {
   heading("Searching", topic);
   const person = el("person").value;
-  let reader = sessionStorage.getItem(person);
-  if (!reader) {
-    reader = uuid();
-    sessionStorage.setItem(person, reader);
+  const key = "session:" + person;
+  let session = JSON.parse(sessionStorage.getItem(key));
+  if (!session || Number(session.token.split(".")[1]) * 1000 <= Date.now()) {
+    session = await api("readers", {});
+    sessionStorage.setItem(key, JSON.stringify(session));
   }
-  const { request_id } = await api("request-id", {});
+  const { request_id } = await api("request-id", {}, false, session.token);
   if (seq !== sequence) return;
-  const result = await api("fetch", {
-    topic,
-    reader_id: reader,
-    request_id,
-    band: el("band").value,
-    safety: el("safety").value,
-  });
+  const result = await api(
+    "fetch",
+    {
+      topic,
+      reader_id: session.reader_id,
+      request_id,
+      band: el("band").value,
+      safety: el("safety").value,
+    },
+    false,
+    session.token,
+  );
   if (seq !== sequence) return;
   if (result.choices) {
     heading("CHOOSE A MEANING", "Which one did you mean?");
@@ -170,16 +177,29 @@ async function read(seq, topic) {
     return;
   }
   const label = person + "   /   " + topic;
+  if (result.state === "preparing") {
+    heading(label, "Preparing this topic");
+    node("p", "Checking sources. Try again in " + result.retry_after + " seconds.");
+    action("Check again", () => form.requestSubmit());
+    return;
+  }
   if (!result.facts.length) {
     heading(
       label,
-      result.status === "unknown_topic" ? "No matching topic" : "No unseen facts here",
+      result.state === "filtered"
+        ? "No facts match these settings"
+        : result.status === "unknown_topic"
+          ? "No matching topic"
+          : "No unseen facts here",
     );
     node("p", "Try another topic or choose a broader category.");
     return;
   }
   heading(label);
-  for (const fact of result.facts) node("h2", fact.sentence, "line");
+  for (const fact of result.facts) {
+    node("h2", fact.sentence, "line");
+    sourceLink(fact, out);
+  }
   node(
     "p",
     result.facts.length +
@@ -187,6 +207,19 @@ async function read(seq, topic) {
       " · Repeats filtered across topics",
     "muted",
   );
+}
+function sourceLink(item, parent) {
+  const url = item.source || item.url;
+  if (!url || !url.startsWith("https://")) return;
+  const a = node(
+    "a",
+    [item.credit || item.publisher || "Source", item.license].filter(Boolean).join(" · ") + " ↗",
+    "",
+    parent,
+  );
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noreferrer";
 }
 async function review(seq, path, data) {
   heading("CHECKING", "Waiting for the worker…");
@@ -197,46 +230,45 @@ async function review(seq, path, data) {
     if (run.status === "failed") throw Error("Evidence unavailable. No new publication.");
     if (run.status === "complete") {
       const r = run.report;
-      if (!r.candidate) {
-        heading("NO VERIFIED FACT", run.input);
-        node("p", (r.reason || "No supporting evidence").replaceAll("_", " "));
-        node("p", "No new facts were published. Try a more specific name.");
-        return;
-      }
-      heading(r.decision.toUpperCase() + "   /   " + run.input, r.candidate.text);
-      const tags = node("div", "", "tags");
-      for (const [key, value] of Object.entries(r.candidate.states)) {
-        const t = node(
-          "span",
-          (value === "pass" ? "✓ " : "• ") + key,
-          value === "pass" ? "" : "bad",
-          tags,
-        );
-        t.title = r.candidate.reasons[key];
-      }
-      node(
-        "p",
-        r.version +
-          " · $" +
-          r.api_usd +
-          " provider cost · " +
-          r.source_requests +
-          " source requests",
-        "muted",
+      heading(
+        run.input,
+        r.kept ? r.kept.length + " kept · " + r.rejected.length + " rejected" : "Replay",
       );
-      for (const source of r.evidence) {
-        const row = node("div", "", "line");
-        const link = node("a", new URL(source.url).hostname + " ↗", "", row);
-        link.href = source.url;
-        link.target = "_blank";
-        link.rel = "noreferrer";
-        node(
-          "p",
-          source.excerpt ||
-            source.observations.map((x) => x.attribute + " " + x.days + " Earth days").join(" · "),
-          "",
-          row,
-        );
+      if (!r.items?.length) node("p", r.reason || "No supporting evidence");
+      for (const item of [...(r.items || [])].sort(
+        (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity),
+      )) {
+        const row = node("details", "", "line");
+        row.open = item.decision === "kept";
+        node("summary", item.decision + " · " + item.text, "", row);
+        for (const [key, value] of Object.entries(item.states))
+          node("p", key + " · " + value + " — " + item.reasons[key], "muted", row);
+        node("p", "Model API cost $" + item.cost.provider_usd, "muted", row);
+        sourceLink(item.evidence, row);
+        if (item.claim_id && item.decision === "kept") {
+          const reason = node("input", "", "", row);
+          reason.placeholder = "Reason for withdrawal";
+          reason.maxLength = 200;
+          const b = node("button", "Withdraw", "", row);
+          b.onclick = async () => {
+            if (!reason.value.trim()) {
+              reason.focus();
+              return;
+            }
+            b.disabled = true;
+            try {
+              await api(
+                "admin/claims/" + item.claim_id + "/withdraw",
+                { reason: reason.value.trim() },
+                true,
+              );
+              b.textContent = "Withdrawn";
+            } catch (e) {
+              node("p", e.message, "", row);
+              b.disabled = false;
+            }
+          };
+        }
       }
       action("Replay checks", () => task((s) => review(s, "runs/" + job + "/replay", {})));
       const a = node("a", "Download audit record", "", out);
@@ -273,7 +305,6 @@ el("person").onchange = () => {
 el("band").onchange = el("safety").onchange = clearResult;
 el("mode").onchange = () => {
   clearResult();
-  if (el("mode").value === "fixture") el("topic").value = "Venus";
 };
 el("surprise").onclick = () => {
   const choices = [...subjects, "Water", "Japan", "Giraffe"].filter((t) => t !== el("topic").value);

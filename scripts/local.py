@@ -71,6 +71,7 @@ def main():
     env = dict(
         os.environ, DATABASE_URL=f"postgresql://adiiva:{pw}@127.0.0.1:{args.db_port}/postgres"
     )
+    env["ADIIVA_READER_SECRET"] = secret(home / "reader.key")
     token = secret(home / "review.token")
     if not (home / "db" / "PG_VERSION").exists():
         pg(

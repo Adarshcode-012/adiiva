@@ -57,7 +57,7 @@ func TestLoad(t *testing.T) {
 	defer pool.Close()
 	testCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	g := gateway{dispatch(testCtx, pool), map[string]int{"venus": 1, "solar system": 2}, http.NotFoundHandler()}
+	g := gateway{&sessions{key: []byte(uuid.NewString())}, dispatch(testCtx, pool), map[string]int{"venus": 1, "solar system": 2}, http.NotFoundHandler()}
 	mixed := os.Getenv("BENCH_MIXED") == "1"
 	if mixed {
 		for i := 10; i < 1000; i++ {
@@ -79,7 +79,11 @@ func TestLoad(t *testing.T) {
 	client := &http.Client{Transport: tr, Timeout: 5 * time.Second}
 	send := func(payload request) ([]byte, int) {
 		body, _ := json.Marshal(payload)
-		response, err := client.Post(server.URL+"/v1/fetch", "application/json", bytes.NewReader(body))
+		r, _ := http.NewRequest("POST", server.URL+"/v1/fetch", bytes.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		id := payload.Reader.String() + "." + strconv.FormatInt(time.Now().Unix()+3600, 10)
+		r.Header.Set("X-Reader-Token", id+"."+g.auth.sign(id))
+		response, err := client.Do(r)
 		if err != nil {
 			return nil, 0
 		}

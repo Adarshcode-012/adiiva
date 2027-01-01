@@ -77,7 +77,9 @@ async def exercise(url, rate, duration, app):
                 "limit": 3,
             }
             try:
-                response = await client.post("/v1/fetch", json=payload)
+                response = await client.post(
+                    "/v1/fetch", json=payload, headers={"X-Reader-Token": app.reader_key}
+                )
                 times.append((time.perf_counter() - due) * 1000)
                 if not response.is_success:
                     status[str(response.status_code)] += 1
@@ -141,7 +143,9 @@ def main():
             c.connection.driver_connection.execute(SEED)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
-            app = TimedApp(create_app(db, secrets.token_hex(24)))
+            secret = secrets.token_hex(24)
+            app = TimedApp(create_app(db, secret))
+            app.reader_key = secret
             server = uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False))
             thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
             thread.start()

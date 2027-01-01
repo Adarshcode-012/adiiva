@@ -5,18 +5,18 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import DBAPIError, OperationalError
 
+from . import access, gates, history, jobs
 from . import articles as discovery
-from . import history, jobs
 from .db import make_engine
 from .research import load_panel, resolve_science
-from .topics import ALIASES, resolve
+from .topics import ALIASES, lookup, resolve
 
 RequestKey = Annotated[UUID, Header(alias="Idempotency-Key")]
 auth = HTTPBearer()
@@ -54,6 +54,22 @@ def create_app(engine=None, token=None):
     if len(token) < 24 or not token.isascii():
         raise ValueError("Use a random ASCII review token of at least 24 characters")
     app = FastAPI(title="ADIIVA · Verified facts", version="0.1.0")
+
+    sessions = access.Access(os.getenv("ADIIVA_READER_SECRET") or token)
+
+    @app.post("/v1/readers")
+    def reader_session(request: Request):
+        sessions.limit(request.client.host if request.client else "unknown", 30)
+        return JSONResponse(
+            {k: str(v) for k, v in sessions.issue().items()}, headers={"Cache-Control": "no-store"}
+        )
+
+    def authorize(request, reader=None):
+        credential = request.headers.get("X-Reader-Token")
+        if credential and secrets.compare_digest(credential.encode(), token.encode()):
+            sessions.limit("app", 6000)
+            return
+        sessions.verify(credential, reader)
 
     def reviewer(credentials: Annotated[HTTPAuthorizationCredentials, Depends(auth)]):
         if not secrets.compare_digest(credentials.credentials.encode(), token.encode()):
@@ -107,7 +123,10 @@ def create_app(engine=None, token=None):
 
     @app.post("/v1/generations", status_code=202, dependencies=protected)
     def generate(data: Generation, key: RequestKey):
-        topic = resolve(data.topic, fuzzy=False).topic
+        resolution = resolve(data.topic, fuzzy=False)
+        if resolution.choices:
+            raise HTTPException(422, "Choose a meaning from " + ", ".join(resolution.choices))
+        topic = resolution.topic
         if data.mode == "fixture" and not engine.get_execution_options().get("fixture_schema"):
             raise HTTPException(422, "Fixtures are disabled")
         name = discovery.normalize(data.topic)
@@ -176,7 +195,8 @@ def create_app(engine=None, token=None):
             return {"removed": history.prune(c)}
 
     @app.post("/v1/request-id")
-    def issue():
+    def issue(request: Request):
+        authorize(request)
         return {"request_id": history.request_id(), "expires_in": history.WINDOW}
 
     @app.post("/v1/admin/erase-reader", dependencies=protected)
@@ -185,8 +205,27 @@ def create_app(engine=None, token=None):
             history.erase(c, data.reader_id)
         return {"status": "retired"}
 
+    def prepare(c, raw, status):
+        reply = {"status": status, "facts": []}
+        if not discovery.appropriate(raw) or gates.unsafe(raw):
+            return reply
+        name = discovery.normalize(raw)
+        latest = c.exec_driver_sql(
+            """SELECT status FROM jobs WHERE lower(trim(input))=%s AND mode='live'
+            AND created_at>now()-interval '30 minutes' ORDER BY created_at DESC LIMIT 1""",
+            (name,),
+        ).scalar()
+        if latest in ("complete", "failed"):
+            return {**reply, "state": "unavailable"}
+        if not latest:
+            from uuid import uuid4
+
+            jobs.enqueue(c, uuid4(), name, "live")
+        return {**reply, "state": "preparing", "retry_after": 5}
+
     @app.post("/v1/fetch")
-    def fetch(data: Fetch):
+    def fetch(data: Fetch, request: Request):
+        authorize(request, data.reader_id)
         match = resolve(data.topic, fuzzy=False)
         if match.choices:
             return {"status": "ambiguous", "choices": match.choices, "facts": []}
@@ -196,18 +235,27 @@ def create_app(engine=None, token=None):
         try:
             with engine.begin() as c:
                 if not topic:
-                    topic = c.exec_driver_sql(
-                        "SELECT subject_id FROM subject_names WHERE name=%s",
-                        (discovery.normalize(data.topic),),
-                    ).scalar()
+                    found = lookup(c, data.topic)
+                    if found.choices:
+                        return {"status": "ambiguous", "choices": found.choices, "facts": []}
+                    topic = found.topic
                     if not topic:
-                        topic = resolve(data.topic).topic
-                    if not topic:
-                        return {"status": "unknown_topic", "facts": []}
+                        return prepare(c, data.topic, "unknown_topic")
                 result = c.exec_driver_sql(
                     "SELECT deliver(%s,%s,%s,%s,%s,%s)",
                     (data.reader_id, data.request_id, topic, band, risk, data.limit),
                 ).scalar_one()
+                if not result["facts"]:
+                    status = c.exec_driver_sql(
+                        """SELECT CASE WHEN count(*)=0 THEN 'missing'
+                     WHEN bool_or(age_band IN (%s,3) AND risk<=%s) THEN 'exhausted' ELSE 'filtered' END
+                     FROM topic_claims JOIN claims USING(claim_id)
+                     WHERE topic_id=%s AND active AND (expires_at IS NULL OR expires_at>now())""",
+                        (band, risk, topic),
+                    ).scalar()
+                    result["state"] = status
+                    if status == "missing" and topic < 40:
+                        return prepare(c, data.topic, "empty")
         except DBAPIError as exc:
             code = getattr(exc.orig, "sqlstate", None)
             if code == "P0001":

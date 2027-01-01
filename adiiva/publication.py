@@ -6,7 +6,11 @@ from .topics import resolve
 GROUPS = {1: 2, 3: 2, 5: 40, 6: 40, 7: 41, 8: 41, 9: 42, 10: 42, 11: 2, 12: 43}
 
 
-def topic_for(sql, raw, title):
+def topic_for(sql, raw, title, lead=""):
+    import re
+
+    from .gates import unsafe
+
     topic = resolve(raw, fuzzy=False).topic or resolve(title, fuzzy=False).topic
     if topic:
         return topic
@@ -17,6 +21,20 @@ def topic_for(sql, raw, title):
         sql("INSERT INTO subject_names VALUES(%s,%s) ON CONFLICT DO NOTHING", (name, topic))
         if sql("SELECT subject_id FROM subject_names WHERE name=%s", (name,)).scalar_one() != topic:
             raise ValueError("Conflicting name")
+    pattern = (
+        r"^(?:the )?"
+        + re.escape(normalize(title))
+        + r"[, (]+(?:also (?:known as|called)|or) ([a-z -]{3,60})[,.)]"
+    )
+    hit = re.match(pattern, normalize(lead))
+    if hit:
+        alias = hit[1].strip()
+        if (
+            len(alias.split()) <= 5
+            and not unsafe(alias)
+            and resolve(alias, fuzzy=False).topic is None
+        ):
+            sql("INSERT INTO alternate_names VALUES(%s,%s) ON CONFLICT DO NOTHING", (alias, topic))
     return topic
 
 

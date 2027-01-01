@@ -252,7 +252,7 @@ def finish(conn, locked, mode, report, job):
         item["reasons"]["new"] = "unique_signature_and_embedding"
         gates.record(item, {})
         if not topic:
-            topic = publication.topic_for(sql, locked.input, report["snapshot"]["title"])
+            topic = publication.topic_for(sql, locked.input, doc["title"], doc["body"][:300])
         item["claim_id"] = publication.add(sql, job["id"], topic, item)
         item.update(decision="kept", rank=len(kept) + 1)
         kept.append(item)

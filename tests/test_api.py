@@ -31,6 +31,7 @@ def request(topic="Venus"):
 @pytest.fixture
 def api(engine):
     with TestClient(create_app(engine, TOKEN)) as client:
+        client.headers["X-Reader-Token"] = TOKEN
         yield client
 
 
@@ -199,6 +200,7 @@ def test_research_panel(engine, tmp_path, monkeypatch):
     monkeypatch.setenv("ADIIVA_RESEARCH_PANEL", str(path))
     with TestClient(create_app(engine, TOKEN)) as client:
         assert client.get("/v1/research").status_code == 401
+        client.headers["X-Reader-Token"] = TOKEN
         assert len(client.get("/v1/research", headers=headers()).json()["topics"]) == 60
         assert client.get("/v1/research/moons-0").status_code == 401
         entry = client.get("/v1/research/Moons-0", headers=headers()).json()

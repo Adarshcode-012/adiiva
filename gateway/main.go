@@ -21,6 +21,7 @@ import (
 )
 
 type gateway struct {
+	auth     *sessions
 	queue    *dispatcher
 	aliases  map[string]int
 	fallback http.Handler
@@ -59,9 +60,14 @@ func (g gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	topic := g.aliases[strings.ToLower(strings.Join(strings.Fields(req.Topic), " "))]
-	if topic == 0 || len(req.Topic) > 80 {
+	if !g.auth.valid(r.Header.Get("X-Reader-Token"), req.Reader) || topic == 0 || len(req.Topic) > 80 {
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		g.fallback.ServeHTTP(w, r)
+		return
+	}
+	if !g.auth.admit(req.Reader) {
+		w.WriteHeader(429)
+		json.NewEncoder(w).Encode(map[string]string{"detail": "Slow down"})
 		return
 	}
 	band, risk := 1, 0
@@ -91,6 +97,11 @@ func (g gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"detail": http.StatusText(status)})
 		return
 	}
+	if bytes.Contains(result, []byte(`"empty"`)) && topic < 40 {
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		g.fallback.ServeHTTP(w, r)
+		return
+	}
 	w.Write(result)
 }
 func main() {
@@ -107,6 +118,10 @@ func main() {
 	if err = json.Unmarshal([]byte(os.Getenv("TOPIC_ALIASES")), &aliases); err != nil || len(aliases) == 0 {
 		log.Fatal("Missing TOPIC_ALIASES")
 	}
-	server := http.Server{Addr: "127.0.0.1:" + os.Getenv("PORT"), Handler: gateway{dispatch(context.Background(), pool), aliases, httputil.NewSingleHostReverseProxy(upstream)}, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
+	key := os.Getenv("ADIIVA_READER_SECRET")
+	if len(key) < 32 {
+		log.Fatal("Reader key missing")
+	}
+	server := http.Server{Addr: "127.0.0.1:" + os.Getenv("PORT"), Handler: gateway{&sessions{key: []byte(key)}, dispatch(context.Background(), pool), aliases, httputil.NewSingleHostReverseProxy(upstream)}, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

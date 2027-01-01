@@ -19,7 +19,7 @@ REVOKE EXECUTE ON FUNCTION new_claim_id(int), fetch_facts(uuid,text,int,int,int,
 GRANT EXECUTE ON FUNCTION new_claim_id(int) TO adiiva_worker;
 GRANT EXECUTE ON FUNCTION fetch_facts(uuid,text,int,int,int,int) TO adiiva_api;
 
-GRANT SELECT ON subjects,subject_names TO adiiva_api;
-GRANT SELECT,INSERT ON subjects,subject_names TO adiiva_worker;
+GRANT SELECT ON subjects,subject_names,alternate_names TO adiiva_api;
+GRANT SELECT,INSERT ON subjects,subject_names,alternate_names TO adiiva_worker;
 REVOKE EXECUTE ON FUNCTION deliver(uuid,uuid,int,int,int,int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION deliver(uuid,uuid,int,int,int,int) TO adiiva_api;
