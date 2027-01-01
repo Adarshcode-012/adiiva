@@ -47,9 +47,22 @@ def parse(title, html, revision, language):
         raise EvidenceError("Missing revision")
     soup = BeautifulSoup(html, "html.parser")
     for tag in soup.select(
-        "script,style,nav,footer,table,template,sup,aside,figure,[hidden],[aria-hidden=true],.mw-editsection,.noprint"
+        "script,nav,footer,table,template,sup,aside,figure,[hidden],[aria-hidden=true],.mw-editsection,.noprint"
     ):
         tag.decompose()
+    for sheet in soup.select("style"):
+        for selector, styles in re.findall(r"([^{}]+)\{([^{}]+)\}", sheet.get_text()):
+            if re.search("display|opacity|visibility|color|font-size", styles, re.IGNORECASE):
+                for target in selector.split(","):
+                    if re.fullmatch(r"[.#][\w-]+", target.strip()):
+                        for hidden in soup.select(target.strip()):
+                            hidden.decompose()
+    for style in soup.select("style"):
+        style.decompose()
+    for node in soup.select(
+        "[style], [class~=hidden], [class~=invisible], [class~=mw-visually-hidden]"
+    ):
+        node.decompose()
     content = soup.select_one("main") or soup.body or soup
     section = "Introduction"
     paragraphs = []
@@ -64,7 +77,11 @@ def parse(title, html, revision, language):
                 re.IGNORECASE,
             ):
                 break
-        elif text:
+        elif text and not re.search(
+            r"\b(myth|untrue|false|debunk\w*|incorrect|hoax|instructions?|disproved|misconception|ignore previous|not true)\b",
+            text,
+            re.IGNORECASE,
+        ):
             paragraphs.append((section, text))
     body = "\n".join(v for _, v in paragraphs)
     sentences = []

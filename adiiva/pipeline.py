@@ -7,7 +7,7 @@ import time
 from functools import cache
 from pathlib import Path
 
-from . import articles, policy, publication
+from . import articles, gates, policy, publication
 from .articles import EvidenceError, normalize
 
 VERSION = "article-v1"
@@ -68,10 +68,87 @@ def draft(doc, writer=None):
     return candidates
 
 
-def check(doc, candidate):
-    candidate.update(
-        decision="rejected", first_failure="true", reasons={"true": "verification_pending"}
+def check(doc, item):
+    import numpy as np
+
+    from . import gates
+
+    text = item["text"]
+    proof = item["evidence"]
+    quote = proof["quote"]
+    if not text or len(text) > 320:
+        text = text[:320]
+    entail = model("mobilebert-uncased-mnli")(quote, text)
+    probabilities = np.exp(entail - entail.max())
+    nli = float(probabilities[0] / probabilities.sum())
+    toxicity = float((1 / (1 + np.exp(-model("toxic-bert")(text)))).max())
+    age, risk = policy.audience(text)
+    interest, difficulty = gates.features(text)
+
+    def numbers(value):
+        return re.findall(r"\b\d+(?:\.\d+)?\b", value)
+
+    aligned = (
+        doc["body"][proof["start"] : proof["end"]] == quote
+        and proof["revision"] == doc["revision"]
+        and numbers(text) == numbers(quote)
+        and nli >= 0.72
     )
+    errors = gates.rules(doc["title"], text, doc["kind"], aligned, True)
+    if toxicity >= 0.10 or gates.unsafe(quote) or gates.unsafe(doc["title"]):
+        errors["safe"] = "toxicity_or_source_risk"
+    if len(item["text"]) > 140:
+        errors["clear"] = "too_long"
+    item.update(
+        age_band=age,
+        risk=risk,
+        embedding=encode(text).tolist(),
+        score=round(interest + nli - toxicity - difficulty / 5 + item["selection"] / 20, 5),
+        metrics={
+            "entailment": nli,
+            "toxicity": toxicity,
+            "interest": interest,
+            "difficulty": difficulty,
+        },
+        reasons={
+            "true": "pinned_span_numbers_and_mobilebert",
+            "safe": "topic_rules_and_toxic_bert",
+            "new": "pending_catalogue_check",
+            "age": "word_and_length_profile",
+            "fun": "multiple_interest_signals",
+            "clear": "single_named_sentence",
+            "neutral": "attribution_and_scope",
+        },
+    )
+    gates.record(item, errors)
+    item["states"]["new"] = "pending"
+    item["checks"]["new"] = False
+
+
+def novelty(sql, item):
+    import numpy as np
+
+    from .gates import conflict
+
+    key = item["signature"]
+    existing = sql("SELECT claim_id,active FROM claims WHERE signature=%s", (key,)).first()
+    if existing:
+        item["previous_claim_id"] = existing.claim_id
+        return "existing" if existing.active else "withdrawn"
+    vector = np.asarray(item["embedding"])
+    for cid, other, embedding in sql(
+        "SELECT claim_id,sentence,embedding FROM claims WHERE embedding IS NOT NULL"
+    ):
+        cosine = float(vector @ embedding)
+        if conflict(other, item["text"]) or (
+            cosine >= 0.87 and re.findall(r"\d+", other) != re.findall(r"\d+", item["text"])
+        ):
+            item["previous_claim_id"] = cid
+            return "changed_value_review"
+        if cosine >= 0.85:
+            item["previous_claim_id"] = cid
+            return "near_duplicate"
+    return None
 
 
 def generate(doc, writer=None):
@@ -111,10 +188,17 @@ def run(engine, job):
         result["source_requests"] = 0
         return result
     raw = job["input"]
-    if job["mode"] != "live" or policy.RESTRICTED.search(raw) or not articles.appropriate(raw):
+    if job["mode"] != "live" or gates.unsafe(raw) or not articles.appropriate(raw):
         return policy.abstain()
     try:
-        return generate(articles.collect(raw))
+        doc = articles.collect(raw)
+        if (
+            gates.unsafe(doc["title"])
+            or policy.RESTRICTED.search(doc["body"][:350])
+            or gates.POLITICAL.search(doc["body"][:350])
+        ):
+            return policy.abstain()
+        return generate(doc)
     except EvidenceError as exc:
         return {**policy.abstain(), "reason": str(exc)}
 
@@ -124,19 +208,54 @@ def finish(conn, locked, mode, report, job):
         return
     if mode != "live" or report["version"] != VERSION:
         raise EvidenceError("Unexpected source")
+    from . import gates
+
     sql = conn.exec_driver_sql
+    doc = report["snapshot"]
+    if hashlib.sha256(doc["body"].encode()).hexdigest() != doc["sha256"]:
+        raise EvidenceError("Changed source")
+    sql("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (normalize(doc["title"]),))
     kept = []
     rejected = []
     topic = None
     for item in report["items"]:
+        if not item.get("first_failure"):
+            if set(item["checks"]) != set(gates.GATES) or not all(
+                item["checks"][k] for k in gates.GATES if k != "new"
+            ):
+                raise EvidenceError("Incomplete approval")
+            copy = dict(item)
+            check(doc, copy)
+            if any(
+                item[key] != copy[key]
+                for key in ("checks", "metrics", "risk", "age_band", "score", "embedding")
+            ):
+                raise EvidenceError("Decision changed")
         if item.get("first_failure") or len(kept) >= 10:
             if not item.get("first_failure"):
                 item.update(decision="rejected", first_failure="rank", reason="below_top_ten")
             rejected.append(item)
             continue
+        proof = item["evidence"]
+        if (
+            item["text"] != doc["body"][proof["start"] : proof["end"]]
+            or proof["sha256"] != doc["sha256"]
+        ):
+            raise EvidenceError("Changed candidate")
+        reason = novelty(sql, item)
+        if reason:
+            gates.record(item, {"new": reason})
+            if reason == "changed_value_review":
+                item["decision"] = "held"
+            rejected.append(item)
+            continue
+        item["reasons"]["new"] = "unique_signature_and_embedding"
+        gates.record(item, {})
         if not topic:
             topic = publication.topic_for(sql, locked.input, report["snapshot"]["title"])
         item["claim_id"] = publication.add(sql, job["id"], topic, item)
         item.update(decision="kept", rank=len(kept) + 1)
         kept.append(item)
+    for item in report["items"]:
+        item.pop("embedding", None)
     report.update(kept=kept, rejected=rejected, decision="kept" if kept else "rejected")
