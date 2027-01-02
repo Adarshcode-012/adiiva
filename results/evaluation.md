@@ -55,7 +55,7 @@ Source excerpts retain their original links and attribution in the JSONL. Wikipe
 
 Across 10 completed topics the worker kept 32 of 170 candidates and rejected 138. The list-price floor is $3.691 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
 
-The original approvals remain the denominator even after withdrawal. Of the [recorded list cost](live-summary.json), GPT-OSS 120B judging accounts for $0.11335477 and GPT-OSS 20B writing for $0.00474366. The [full-scale estimate](monthly.json) uses the rounded production rate and [Mumbai prices](mumbai.json). See page four of the [design note](../docs/design.pdf) for assumptions and exclusions.
+The original approvals remain the denominator even after withdrawal. Of the [recorded list cost](live-summary.json), GPT-OSS 120B judging accounts for $0.11335477 and GPT-OSS 20B writing for $0.00474366. The [full-scale estimate](monthly.json) uses the rounded production rate and [Mumbai prices](mumbai.json). The [monthly calculation](../scripts/monthly.py) assumes a 30-day month, two storage copies and average traffic at 10% of peak. It excludes backups, extra IOPS, cross-zone traffic, public addresses, load balancing and operations.
 
 The external smoke test made 14 sequential HTTPS fetches and delivered 12 distinct claims. Client p99 was 78.57 ms. This small probe includes internet latency and cannot establish peak server performance.
 

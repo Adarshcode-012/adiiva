@@ -1,6 +1,3 @@
-
-
-
 # ADIIVA · Curious Minds Fact Library
 
 ADIIVA drafts short facts for children from public sources, checks each candidate and serves ranked facts without repeating a claim to the same reader.
@@ -9,8 +6,7 @@ ADIIVA drafts short facts for children from public sources, checks each candidat
 
 https://github.com/user-attachments/assets/0dea16a8-be2c-4869-91bf-f7b7326a473b
 
-
-**[Try the live site](https://adiiva.13.201.4.79.sslip.io)** 
+**[Try the live site](https://adiiva.13.201.4.79.sslip.io)**
 
 ## Try it
 
@@ -43,4 +39,5 @@ The [ten-topic export](results/samples-current.jsonl) records 170 candidates, 32
 ## Tools and AI assistance
 
 Python, FastAPI, PostgreSQL, optional Go gateway, Docker Compose and Caddy. Groq GPT-OSS 20B drafts, GPT-OSS 120B judges and MiniLM checks similarity.
-AI coding assistants were used throughout: OpenAI Codex for tests, debugging, documentation, frontend design and code review. The pipeline generated all candidates and verdicts. The two later corrections are recorded separately.
+
+AI coding assistants were used throughout: OpenAI Codex for tests, debugging, documentation, frontend design and code review. I set the requirements and directed the work. The pipeline's own models drafted and judged every candidate. The two later corrections are recorded separately.
