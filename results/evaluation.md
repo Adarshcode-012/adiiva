@@ -43,6 +43,9 @@ Keep 20B for drafting and 120B as the provisional judge. The smaller judge saved
 
 ## What doesn't work
 
+- **Unknown topics.** Public reader searches do not generate facts for unknown topics. A reviewer with an invitation must request generation separately.
+- **Replay and withdrawal.** These operations work only through the server's authenticated API. The public proxy blocks both routes, even if the reviewer interface shows the controls.
+
 No verified deployment or external latency measurement. Free Groq cannot demonstrate 100,000 kept facts a day. The cost floor, failed gate, incomplete controls and unvalidated precision and recall block release. Thin sources can yield nothing. The cache reuses successful jobs for the same normalized input, but distinct aliases may still start new generation. Recheck stale evidence, test cross-alias generation, measure queue time and database lock waits, then repeat the mixed test on the actual deployed path. Keep the judge gate mandatory.
 
 Source excerpts retain their original links and attribution in the JSONL. Wikipedia contributions are available under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). Other publishers retain their rights.
