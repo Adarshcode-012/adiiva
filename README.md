@@ -1,12 +1,12 @@
 # ADIIVA
 
-A local prototype that selects sentences from revision-linked Wikipedia articles, records automated checks and serves a ranked catalogue with per-reader history.
+A local prototype that writes short claims from public passages with GPT-OSS on Groq, checks source quotations and serves a ranked catalogue with per-reader history. See the [worker trial](results/worker.md) for current measurements. The extractive design note and earlier results describe the previous baseline.
 
 **Review status** Experimental. Source support can be wrong and the automated referees failed calibration. Keep this service private. See [the design and limitations](docs/engineering.md) and [measurement commands](results/commands.md).
 
 ## Run locally
 
-Use Python, uv, PostgreSQL with pg_trgm and optionally Go. The Python and Go versions are specified in pyproject.toml and gateway/go.mod. Put PostgreSQL tools on PATH or set PG_BIN to their directory. From the checkout run
+Use Python, uv, PostgreSQL with pg_trgm and optionally Go. The Python and Go versions are specified in pyproject.toml and gateway/go.mod. Put PostgreSQL tools on PATH or set PG_BIN to their directory. Configure GROQ_API_KEY in your shell for a free Groq organization. Keep it out of source control. From the checkout run
 
 ```sh
 uv sync --frozen --extra evaluation
@@ -22,4 +22,4 @@ Read the interactive API schema at /docs. Reader sessions come from POST /v1/rea
 
 ## Verify
 
-Set TEST_DATABASE_URL to an isolated PostgreSQL database with schema and extension privileges. Run the commands in [results](results/commands.md). The bundled regression fixtures live under tests and must never seed a running service. No hosted model key is required.
+Set TEST_DATABASE_URL to an isolated PostgreSQL database with schema and extension privileges. Run the commands in [results](results/commands.md). The bundled regression fixtures live under tests and must never seed a running service. Offline unit tests do not require credentials. Live generation requires GROQ_API_KEY in the worker environment.

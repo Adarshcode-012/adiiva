@@ -2,17 +2,12 @@
 
 import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
 
-from adiiva import hosted
-
-
-def terms(text):
-    import re
-
-    return {x[:5] for x in re.findall(r"[a-z0-9]+", text.lower()) if len(x) > 3}
+from adiiva import grounded, hosted
 
 
 def main():
@@ -21,27 +16,13 @@ def main():
     assert len(other) > 500
     source = sys.argv[3]
     proposals = hosted.write(doc["title"], doc["sentences"][:10])
+    doc["secondary"] = re.split(r"(?<=[.!?])\s+", other.strip())
     rows = []
     for item in proposals:
-        p = item["evidence"]
-        assert doc["body"][p["start"] : p["end"]] == p["quote"]
-        text = item["text"]
-        context = doc["body"][max(0, p["start"] - 150) : p["end"] + 240]
-        windows = [other[i : i + 600] for i in range(0, len(other), 300)]
-        corroboration = max(windows, key=lambda w: len(terms(w) & terms(text)))
-        rows.append(
-            {
-                "topic": doc["title"],
-                "candidate": text,
-                "sources": [
-                    {"url": doc["url"], "context": context},
-                    {"url": source, "context": corroboration},
-                ],
-                "previous": [row["candidate"] for row in rows],
-            }
-        )
+        row = grounded.packet(doc, item)
+        row["previous"] = [r["candidate"] for r in rows]
+        rows.append(row)
     if "--calibrate" in sys.argv:
-        import re
 
         def corrupt(text):
             m = re.search(r"\b(?:is|are|can|has|have|do|does)\b", text, re.IGNORECASE)

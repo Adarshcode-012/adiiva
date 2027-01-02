@@ -119,6 +119,7 @@ def main():
                 env.pop("REVIEW_TOKEN", None)
             else:
                 env["DATABASE_URL"] = urls["adiiva_api"]
+                env.pop("GROQ_API_KEY", None)
                 env["ADIIVA_READER_SECRET"] = reader_secret
                 env["REVIEW_TOKEN"] = token
             children.append(subprocess.Popen([sys.executable, "-m", *command], cwd=ROOT, env=env))

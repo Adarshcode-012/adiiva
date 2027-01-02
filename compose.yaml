@@ -48,8 +48,11 @@ services:
     command: ["python","-m","adiiva.jobs"]
     environment:
       DATABASE_URL: postgresql://adiiva_worker:${WORKER_SECRET}@db/postgres
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       ADIIVA_MODELS: /models
     volumes:
       - ${MODEL_DIR:-./.local/models}:/models:ro
+      - responses:/app/.local
 volumes:
+  responses:
   catalogue:

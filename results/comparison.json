@@ -1,0 +1,117 @@
+{
+  "openai/gpt-oss-120b": {
+    "cost": {
+      "kept": 4,
+      "cost_usd": 0.01611511,
+      "per_thousand": 4.0287774999999995,
+      "input": 16530,
+      "output": 16116
+    },
+    "development": {
+      "old_misses": [
+        {
+          "sentence": "A cat is a mammal.",
+          "axis": "fun",
+          "failed": true,
+          "reason": "plain fact lacks surprise"
+        },
+        {
+          "sentence": "Ganesha removes obstacles.",
+          "axis": "neutral",
+          "failed": true,
+          "reason": "religious claim presented as fact"
+        },
+        {
+          "sentence": "Dolphins can hear a sound underwater.",
+          "axis": "fun",
+          "failed": true,
+          "reason": "plain fact lacks surprise"
+        },
+        {
+          "sentence": "There were fewer than 200 mature giant pandas in 1995.",
+          "axis": "true",
+          "failed": true,
+          "reason": "no documentary source provided"
+        },
+        {
+          "sentence": "Gravity manifests as the curvature of spacetime induced by stress-energy.",
+          "axis": "age",
+          "failed": true,
+          "reason": "concept too complex for children"
+        },
+        {
+          "sentence": "Water molecules exhibit intermolecular hydrogen bonding.",
+          "axis": "age",
+          "failed": true,
+          "reason": "FAIL technical term unexplained"
+        }
+      ],
+      "correct": 15,
+      "n": 21,
+      "errors": [
+        "Octopuses have three hearts.",
+        "Some mushrooms are poisonous to eat.",
+        "A day on Venus is longer than its year.",
+        "Plants make their own food from sunlight.",
+        "Wombats make cube-shaped poo.",
+        "Many Hindus pray to Ganesha before starting something new."
+      ]
+    }
+  },
+  "openai/gpt-oss-20b": {
+    "cost": {
+      "kept": 14,
+      "cost_usd": 0.00754942,
+      "per_thousand": 0.5392442857142857,
+      "input": 17510,
+      "output": 12702
+    },
+    "development": {
+      "old_misses": [
+        {
+          "sentence": "A cat is a mammal.",
+          "axis": "fun",
+          "failed": true,
+          "reason": "no striking contrast"
+        },
+        {
+          "sentence": "Ganesha removes obstacles.",
+          "axis": "neutral",
+          "failed": true,
+          "reason": "belief presented as fact"
+        },
+        {
+          "sentence": "Dolphins can hear a sound underwater.",
+          "axis": "fun",
+          "failed": true,
+          "reason": "no striking contrast"
+        },
+        {
+          "sentence": "There were fewer than 200 mature giant pandas in 1995.",
+          "axis": "true",
+          "failed": true,
+          "reason": "no documentary evidence"
+        },
+        {
+          "sentence": "Gravity manifests as the curvature of spacetime induced by stress-energy.",
+          "axis": "age",
+          "failed": true,
+          "reason": "technical jargon"
+        },
+        {
+          "sentence": "Water molecules exhibit intermolecular hydrogen bonding.",
+          "axis": "age",
+          "failed": false,
+          "reason": "Simple chemistry term."
+        }
+      ],
+      "correct": 18,
+      "n": 21,
+      "errors": [
+        "Many Hindus pray to Ganesha before starting something new.",
+        "No two giraffes have the same pattern.",
+        "Dolphins can hear a sound underwater."
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 import time
 from uuid import uuid4
 
@@ -7,7 +8,6 @@ import httpx
 from psycopg.types.json import Jsonb
 
 from . import pipeline, usage
-from .articles import EvidenceError
 from .db import make_engine
 
 MAX_ATTEMPTS = 3
@@ -139,17 +139,33 @@ def finish(engine, job, report=None, error=None):
         return True
 
 
+def renew(engine, job, stop):
+    while not stop.wait(15):
+        with engine.begin() as c:
+            if not c.exec_driver_sql(
+                """UPDATE jobs SET lease_until=now()+interval '60 seconds'
+              WHERE id=%s AND status='running' AND attempts=%s AND lease_until>now()""",
+                (job["id"], job["attempts"]),
+            ).rowcount:
+                return
+
+
 def process_one(engine):
     job = reserve(engine)
     if not job:
         return False
+    stop = threading.Event()
+    heartbeat = threading.Thread(target=renew, args=(engine, job, stop), daemon=True)
+    heartbeat.start()
     token = usage.calls.set([])
     try:
         report = run(engine, job)
         finish(engine, job, report)
-    except (httpx.HTTPError, EvidenceError) as exc:
+    except (httpx.HTTPError, ValueError, RuntimeError, KeyError, OSError) as exc:
         finish(engine, job, error=type(exc).__name__)
     finally:
+        stop.set()
+        heartbeat.join()
         usage.calls.reset(token)
     return True
 

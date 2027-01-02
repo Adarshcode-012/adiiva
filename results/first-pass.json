@@ -1,0 +1,66 @@
+{
+  "topics": {
+    "Octopus": {
+      "reviewed": 6,
+      "passed": 4
+    },
+    "Moon": {
+      "reviewed": 6,
+      "passed": 2
+    },
+    "Mercury (planet)": {
+      "reviewed": 0,
+      "passed": 0
+    },
+    "Mercury (element)": {
+      "reviewed": 2,
+      "passed": 0
+    }
+  },
+  "cost": {
+    "kept": 6,
+    "cost_usd": 0.0141847,
+    "per_thousand": 2.3641166666666664,
+    "input": 24611,
+    "output": 18747
+  },
+  "development_intersection_correct": 14,
+  "n": 21,
+  "review_calls": [
+    {
+      "call": "74b8271bf6bd9263487231db418bc418fc57c214070b386bf73d1340e4dd07cd",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1775,
+      "output_tokens": 1802,
+      "list_usd": 0.0018651699999999998
+    },
+    {
+      "call": "0465d570d041ef9477a55d317d9848ee64126062da037406866cbe6f2ad9974f",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1156,
+      "output_tokens": 503,
+      "list_usd": 0.00073861
+    },
+    {
+      "call": "c08c009e42d9fb4580a407bda678eaf9213351fae5463ff3ff87d584156bc489",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1818,
+      "output_tokens": 2078,
+      "list_usd": 0.00207532
+    },
+    {
+      "call": "b6c9860635889a7ef3f1cf50231815ca4e8ae200e01b9f73572f02d79b5532b8",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1154,
+      "output_tokens": 746,
+      "list_usd": 0.00091048
+    },
+    {
+      "call": "14354a3a111c473c7dae29c3f8ad58c1381d4160b2044a587d73e8d460da3202",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1198,
+      "output_tokens": 916,
+      "list_usd": 0.0010457
+    }
+  ]
+}

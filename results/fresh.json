@@ -1,0 +1,9 @@
+{
+  "fresh": {
+    "cases": 20,
+    "decision_correct": 15,
+    "specific_check_correct": 15,
+    "false_accepts": 0,
+    "false_rejects": 5
+  }
+}

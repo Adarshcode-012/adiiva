@@ -1,0 +1,26 @@
+{
+  "openai/gpt-oss-120b": {
+    "copy": {
+      "n": 4,
+      "quoted_primary": 4,
+      "true_pass": 4
+    },
+    "wrong_article": {
+      "n": 4,
+      "quoted_primary": 0,
+      "true_pass": 0
+    }
+  },
+  "openai/gpt-oss-20b": {
+    "copy": {
+      "n": 4,
+      "quoted_primary": 4,
+      "true_pass": 4
+    },
+    "wrong_article": {
+      "n": 4,
+      "quoted_primary": 0,
+      "true_pass": 0
+    }
+  }
+}

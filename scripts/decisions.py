@@ -7,14 +7,14 @@ from collections import Counter
 from pathlib import Path
 
 
-def cases():
-    with Path("tests/decision_cases.tsv").open(encoding="utf8") as f:
+def cases(name="decision_cases"):
+    with Path("tests", name + ".tsv").open(encoding="utf8") as f:
         return list(csv.DictReader(f, delimiter="|"))
 
 
 def score(rows, outputs):
     summary = {}
-    for group in ("brief", "holdout"):
+    for group in dict.fromkeys(r["set"] for r in rows):
         counts = Counter()
         for row, failures in zip(rows, outputs, strict=True):
             if row["set"] != group:
@@ -35,7 +35,8 @@ def score(rows, outputs):
 
 
 if __name__ == "__main__":
-    rows = cases()
+    name = "fresh" if "--fresh" in sys.argv else "decision_cases"
+    rows = cases(name)
     if "--legacy-veto" in sys.argv:
         from adiiva.gates import rules
 
@@ -53,5 +54,5 @@ if __name__ == "__main__":
             )
             previous.append(r["sentence"])
         votes = list(judge(requests, evaluation=True))
-        Path(".local/votes.json").write_text(json.dumps(votes))
+        Path(".local", name + "-votes.json").write_text(json.dumps(votes))
         score(rows, [v["failures"] for v in votes])

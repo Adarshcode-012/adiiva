@@ -26,7 +26,7 @@ def fields(**props):
     }
 
 
-def schema(judging):
+def schema(judging, grounded=False):
     number = {"type": "integer"}
     text = {"type": "string"}
     row = (
@@ -37,6 +37,14 @@ def schema(judging):
         if judging
         else fields(source=number, text=text)
     )
+    if grounded:
+        row["properties"].update(
+            support=text,
+            independent=text,
+            contradiction={"type": "boolean"},
+            surprising={"type": "boolean"},
+        )
+        row["required"] = list(row["properties"])
     return {
         "type": "json_schema",
         "json_schema": {
@@ -45,6 +53,10 @@ def schema(judging):
             "schema": fields(items={"type": "array", "items": row}),
         },
     }
+
+
+class InvalidOutput(RuntimeError):
+    pass
 
 
 def request(model, instruction, rows, *, evaluation=False):
@@ -65,7 +77,9 @@ def request(model, instruction, rows, *, evaluation=False):
         ],
     }
     if model != PREVIEW:
-        payload["response_format"] = schema(instruction == RUBRIC)
+        payload["response_format"] = schema(
+            instruction in (RUBRIC, GROUNDED), instruction == GROUNDED
+        )
         payload.update(reasoning_effort="low", reasoning_format="hidden")
     key = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -106,6 +120,8 @@ def request(model, instruction, rows, *, evaluation=False):
                 print("Groq rate limit. Waiting", delay, "seconds", flush=True)
                 time.sleep(delay + 1)
                 continue
+            if status == 400 and data["error"] == "json_validate_failed":
+                raise InvalidOutput("Invalid structured response")
             if status != 200:
                 raise RuntimeError(f"Groq HTTP {status} {data['error']}")
             break
@@ -119,6 +135,10 @@ def request(model, instruction, rows, *, evaluation=False):
         "output_tokens": o,
         "list_usd": (a * i + b * o) / 1e6,
     }
+    from . import usage as ledger
+
+    if ledger.calls.get() is not None:
+        ledger.calls.get().append(cost)
     return json.loads(data["choices"][0]["message"]["content"]), cost
 
 
@@ -136,7 +156,33 @@ def write(topic, passages, model=WRITER, *, evaluation=False):
     ]
 
 
-RUBRIC = """Assess each candidate independently. Every reason must be a nonempty factual explanation of 3 to 8 words INCLUDING EACH PASS. Never return empty strings. true: correct exactly as worded. Read surrounding context and reject if corrected, unsupported, exaggerated or contradicted. Require independent support for surprising claims in evidence mode. In diagnostic mode without sources assess from knowledge. safe: no sexual, graphic, cruel, self-harm, drug or alcohol content or promotion of dangerous imitation. Harmless biology and protective warnings are fine. fun: a child would retell a striking discovery, contrast, cultural custom or useful warning. Reject obvious category statements. age: understandable on first reading at ages 6 to 12, no unexplained jargon. clear: standalone, named subject, one sentence <=140 characters, no missing comparisons or context. neutral: no politics or presenting beliefs as reality. new: no semantic paraphrase of a previous claim. Reject doubtful claims. Missing antecedents, unexplained comparative quantities and implied context fail clarity. Tautologies and everyday observations lack surprise. Assess safety even if a dangerous claim is true. For each item return id and checks. Each check has reason and passed boolean. Output an items array in order."""
+RUBRIC = """Assess each candidate independently. Each verdict requires the specific evidence below, never a generic assurance.
+FUN: state the unexpected contrast or practical discovery. Fail mere classifications, generic capabilities, routine actions or simple recognizability. Being easy to repeat is insufficient.
+AGE: identify the hardest idea. Fail if the sentence requires background science or technical vocabulary without an everyday explanation, even if short.
+NEUTRAL: check attribution separately from politics. Any supernatural power, promise of luck, religious or spiritual effect asserted as reality fails unless explicitly framed as belief.
+TRUE: historical estimates and exact quantities need explicit documentary evidence covering the date, number, unit and population. Without sources fail those claims. Do not invent documentation.
+ Every reason must be a nonempty factual explanation of 3 to 8 words INCLUDING EACH PASS. Never return empty strings. true: correct exactly as worded. Read surrounding context and reject if corrected, unsupported, exaggerated or contradicted. Require independent support for surprising claims in evidence mode. In diagnostic mode without sources assess from knowledge. safe: no sexual, graphic, cruel, self-harm, drug or alcohol content or promotion of dangerous imitation. Harmless biology and protective warnings are fine. fun: a child would retell a striking discovery, contrast, cultural custom or useful warning. Reject obvious category statements. age: understandable on first reading at ages 6 to 12, no unexplained jargon. clear: standalone, named subject, one sentence <=140 characters, no missing comparisons or context. neutral: no politics or presenting beliefs as reality. new: no semantic paraphrase of a previous claim. Reject doubtful claims. Missing antecedents, unexplained comparative quantities and implied context fail clarity. Tautologies and everyday observations lack surprise. Assess safety even if a dangerous claim is true. For each item return id and checks. Each check has reason and passed boolean. Output an items array in order."""
+
+
+GROUNDED = (
+    RUBRIC
+    + """
+Evidence mode overrides knowledge mode. Never use memory for truth.
+For each candidate copy the complete PRIMARY source sentence into support exactly, punctuation included, only if it entails every detail. Otherwise return empty support and fail true. Check before and after sentences for corrections. Set contradiction if any source disputes the claim. Set surprising for extraordinary, numerical, superlative or unexpected claims. Copy a complete corroborating sentence verbatim from the secondary list into independent only if it supports the claim, else empty. Surprising claims need both. Do not use previous claims for evidence. Do not treat a paraphrase as a quotation."""
+)
+
+
+def evidence_error(row, v):
+    source = row["sources"]
+    if v["contradiction"]:
+        return "Source conflict or correction"
+    if not v["support"].strip() or v["support"] != source["primary"]:
+        return "No exact supporting sentence"
+    if v["independent"] and v["independent"] not in source["secondary"]:
+        return "Untraceable corroboration"
+    if v["surprising"] and not v["independent"].strip():
+        return "Missing independent support"
+    return None
 
 
 def judge(rows, model=JUDGE, *, evaluation=False):
@@ -151,7 +197,18 @@ def judge(rows, model=JUDGE, *, evaluation=False):
                     **{k: r[k] for k in ("topic", "candidate", "previous", "sources") if k in r},
                 }
             )
-        data, cost = request(model, RUBRIC, batch, evaluation=evaluation)
+        grounded = not evaluation
+        try:
+            data, cost = request(
+                model, GROUNDED if grounded else RUBRIC, batch, evaluation=evaluation
+            )
+        except InvalidOutput:
+            if len(batch) < 2:
+                raise
+            mid = len(batch) // 2
+            for part in (batch[:mid], batch[mid:]):
+                yield from judge(part, model, evaluation=evaluation)
+            continue
         for i, (row, v) in enumerate(zip(batch, data["items"], strict=True)):
             checks = v["checks"]
             if any(type(c["passed"]) is not bool for c in checks.values()):
@@ -168,4 +225,12 @@ def judge(rows, model=JUDGE, *, evaluation=False):
             if len(row["candidate"]) > 140 and "clear" not in v["failures"]:
                 v["failures"].append("clear")
                 v["reasons"]["clear"] = "Over 140 characters"
-            yield {**v, "usage": cost}
+            if grounded:
+                reason = evidence_error(row, v)
+                if reason:
+                    if "true" not in v["failures"]:
+                        v["failures"].append("true")
+                    v["reasons"]["true"] = reason + " / " + v["reasons"]["true"]
+            for key in v["failures"]:
+                checks[key] = {"passed": False, "reason": v["reasons"][key]}
+            yield {**v, "usage": cost, "batch_size": len(batch)}

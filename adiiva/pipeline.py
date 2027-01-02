@@ -1,4 +1,4 @@
-"""Build an extractive batch, with a pinned sentence and cost trace per proposal."""
+"""Hosted worker and publication checks. Legacy extractive routines support offline comparisons."""
 
 import hashlib
 import os
@@ -10,7 +10,7 @@ from pathlib import Path
 from . import articles, gates, policy, publication
 from .articles import EvidenceError, normalize
 
-VERSION = "article-v1"
+VERSION = "groq-v2"
 
 
 @cache
@@ -183,24 +183,28 @@ def generate(doc, writer=None):
 
 
 def run(engine, job):
+    from . import grounded
+
     if job["mode"] == "replay":
-        with engine.connect() as conn:
-            prior = conn.exec_driver_sql(
+        with engine.connect() as c:
+            prior = c.exec_driver_sql(
                 "SELECT report FROM jobs WHERE id=%s", (job["parent_id"],)
             ).scalar_one()
-        if prior.get("version") != VERSION:
+        if prior.get("version") != VERSION or not prior.get("snapshot"):
             return policy.abstain()
-        result = generate(prior["snapshot"])
-        result["source_requests"] = 0
-        return result
-    raw = job["input"]
-    if job["mode"] != "live" or gates.unsafe(raw) or not articles.appropriate(raw):
-        return policy.abstain()
-    try:
-        doc = articles.collect(raw)
-        return generate(doc)
-    except EvidenceError as exc:
-        return {**policy.abstain(), "reason": str(exc)}
+        doc = prior["snapshot"]
+    else:
+        raw = job["input"]
+        if job["mode"] != "live" or policy.RESTRICTED.search(raw) or not articles.appropriate(raw):
+            return policy.abstain()
+        match = articles.resolve(raw, fuzzy=False)
+        if match.choices:
+            return {**policy.abstain(), "choices": match.choices}
+        doc = grounded.collect(raw)
+    report = grounded.generate(doc)
+    if job["mode"] == "replay":
+        report["source_requests"] = 0
+    return report
 
 
 def finish(conn, locked, mode, report, job):
@@ -224,13 +228,17 @@ def finish(conn, locked, mode, report, job):
                 item["checks"][k] for k in gates.GATES if k != "new"
             ):
                 raise EvidenceError("Incomplete approval")
-            copy = dict(item)
-            check(doc, copy)
-            if any(
-                item[key] != copy[key]
-                for key in ("checks", "metrics", "risk", "age_band", "score", "embedding")
+            proof = item["evidence"]
+            if (
+                not all(item["checks"].values())
+                or not proof.get("support")
+                or proof["support"] != proof["quote"]
+                or proof["revision"] != doc["revision"]
+                or len(item["text"]) > 140
+                or (item["metrics"]["surprising"] and not proof["independent"])
+                or (proof["independent"] and proof["independent"] not in doc["secondary"])
             ):
-                raise EvidenceError("Decision changed")
+                raise EvidenceError("Missing evidence")
         if item.get("first_failure") or len(kept) >= 10:
             if not item.get("first_failure"):
                 item.update(decision="rejected", first_failure="rank", reason="below_top_ten")
@@ -238,7 +246,7 @@ def finish(conn, locked, mode, report, job):
             continue
         proof = item["evidence"]
         if (
-            item["text"] != doc["body"][proof["start"] : proof["end"]]
+            proof["quote"] != doc["body"][proof["start"] : proof["end"]]
             or proof["sha256"] != doc["sha256"]
         ):
             raise EvidenceError("Changed candidate")
