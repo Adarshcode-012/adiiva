@@ -1,6 +1,6 @@
 # Single-host deployment
 
-[Public reader](https://13.201.4.79.sslip.io) · [Service health](https://13.201.4.79.sslip.io/health)
+[Public reader](https://adiiva.13.201.4.79.sslip.io) · [Service health](https://adiiva.13.201.4.79.sslip.io/health)
 
 The initial build raced to publish the API and migration images under one tag. Separate image tags fixed the conflict. Compose started the database, migration, API, worker and Caddy. The health endpoint returned ready over HTTPS from outside EC2. The certificate took two retries to become available.
 
@@ -40,4 +40,4 @@ The external smoke test made 14 sequential HTTPS fetches and delivered 5 distinc
 
 [Deployment decisions](../results/samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](../results/live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The original ten-topic sample is historical. A quota wait is not a completed topic.
 
-Run `python -m scripts.site_check https://13.201.4.79.sslip.io` from a separate computer. [Test output](../results/site-check.txt) includes both filter combinations. [Separate reader sessions](../results/live-reads.json) show plural and typo delivery and no repeats for the first reader. Both cattle queries were empty. The test does not establish successful synonym delivery.
+Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](../results/site-check.txt) includes both filter combinations. [Separate reader sessions](../results/live-reads.json) show plural and typo delivery and no repeats for the first reader. Both cattle queries were empty. The test does not establish successful synonym delivery.

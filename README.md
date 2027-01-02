@@ -1,8 +1,8 @@
-# ADIIVA
+# ADIIVA | Curious Minds Fact Library
 
 ADIIVA turns public passages into short facts for children and serves each reader a ranked catalogue with delivery history.
 
-**[Open ADIIVA](https://13.201.4.79.sslip.io)** · [Health](https://13.201.4.79.sslip.io/health) · [EC2 setup](deploy/README.md) · [Live API walkthrough](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
+**[Open ADIIVA](https://adiiva.13.201.4.79.sslip.io)** · [Health](https://adiiva.13.201.4.79.sslip.io/health) · [EC2 setup](deploy/README.md) · [Live API walkthrough](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
 
 **Review the evidence** in the [evaluation, benchmark and limitations](results/evaluation.md), [old ten-topic sample (article-v1)](results/samples.jsonl), [hosted decisions](results/hosted.jsonl) and [production gate](results/audit.json). The hosted gate fails and the measured cost exceeds the brief. The prototype needs supervised evaluation. Historical results under results/ describe earlier builds.
 

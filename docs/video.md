@@ -2,7 +2,7 @@
 
 [Video](demo.mp4) · [Live responses](../results/live-reads.json) · [Worker output](../results/samples-current.jsonl) · [Duration](../results/demo.txt)
 
-This is a captioned rendering of live deployment data, not a browser screen recording. To reproduce it, open the [site](https://13.201.4.79.sslip.io), use Reviewer with the private invitation off camera, select Live sources, enter Octopus and click Generate and verify. Expand the first kept and rejected rows. Switch to Reader, select Ages 9–12 and Standard safety. Search Octopuses, then Octopus. Switch to Reader B, search Octupus and then Mercury.
+This is a captioned rendering of live deployment data, not a browser screen recording. To reproduce it, open the [site](https://adiiva.13.201.4.79.sslip.io), use Reviewer with the private invitation off camera, select Live sources, enter Octopus and click Generate and verify. Expand the first kept and rejected rows. Switch to Reader, select Ages 9–12 and Standard safety. Search Octopuses, then Octopus. Switch to Reader B, search Octupus and then Mercury.
 
 **00:00   A reviewer submits Octopus**
 

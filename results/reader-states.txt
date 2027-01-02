@@ -1,0 +1,5 @@
+Solar System empty missing 0
+Octopus ok None 5
+Octopus empty exhausted 0
+zzqqqq unknown_topic None 0
+Distinct empty message: True
