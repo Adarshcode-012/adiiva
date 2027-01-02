@@ -54,8 +54,8 @@ Source excerpts retain their original links and attribution in the JSONL. Wikipe
 
 The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
 
-The external smoke test made 14 sequential HTTPS fetches and delivered 5 distinct claims. Client p99 was 78.96 ms. This small probe includes internet latency and cannot establish peak server performance.
+The external smoke test made 14 sequential HTTPS fetches and delivered 12 distinct claims. Client p99 was 78.57 ms. This small probe includes internet latency and cannot establish peak server performance.
 
 [Deployment decisions](samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The original ten-topic sample is historical. A quota wait is not a completed topic.
 
-Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](site-check.txt) includes both filter combinations. [Separate reader sessions](live-reads.json) show plural and typo delivery and no repeats for the first reader. Both cattle queries were empty. The test does not establish successful synonym delivery.
+Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](site-check.txt) includes both filter combinations. [Separate reader sessions](live-reads.json) show plural and typo delivery and no repeats for the first reader. The expanded smoke test returned seven distinct claims for Cattle. Searching Cow afterward returned no repeats.

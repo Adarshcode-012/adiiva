@@ -1,0 +1,58 @@
+[
+  {
+    "topic": "Apollo 11",
+    "band": "6-8",
+    "safety": "strict",
+    "status": "empty",
+    "returned": 0,
+    "choices": null
+  },
+  {
+    "topic": "Apollo 11",
+    "band": "9-12",
+    "safety": "standard",
+    "status": "empty",
+    "returned": 0,
+    "choices": null
+  },
+  {
+    "topic": "Apollo eleven",
+    "band": "6-8",
+    "safety": "strict",
+    "status": "empty",
+    "returned": 0,
+    "choices": null
+  },
+  {
+    "topic": "Apollo eleven",
+    "band": "9-12",
+    "safety": "standard",
+    "status": "empty",
+    "returned": 0,
+    "choices": null
+  },
+  {
+    "topic": "Apollo",
+    "band": "6-8",
+    "safety": "strict",
+    "status": "ambiguous",
+    "returned": 0,
+    "choices": [
+      "Apollo 11",
+      "Apollo (god)",
+      "Apollo program"
+    ]
+  },
+  {
+    "topic": "Apollo",
+    "band": "9-12",
+    "safety": "standard",
+    "status": "ambiguous",
+    "returned": 0,
+    "choices": [
+      "Apollo 11",
+      "Apollo (god)",
+      "Apollo program"
+    ]
+  }
+]
