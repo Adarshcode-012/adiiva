@@ -1,0 +1,86 @@
+[
+  {
+    "case": "Octopuses have three hearts.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly stated",
+      "neutral": "no political content",
+      "new": "not previously presented",
+      "safe": "non\u2011hazardous fact",
+      "true": "primary source confirms claim",
+      "fun": "octopuses possess three separate hearts",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Some mushrooms are poisonous to eat.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly stated",
+      "neutral": "no political content",
+      "new": "not previously presented",
+      "safe": "provides safety warning only",
+      "true": "primary source mentions poisonous mushrooms",
+      "fun": "some mushrooms can cause poisoning",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "A day on Venus is longer than its year.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly stated",
+      "neutral": "no political content",
+      "new": "not previously presented",
+      "safe": "non\u2011hazardous astronomical fact",
+      "true": "primary source states day longer than year",
+      "fun": "Venus' day exceeds its year",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Plants make their own food from sunlight.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly stated",
+      "neutral": "no political content",
+      "new": "not previously presented",
+      "safe": "educational, non\u2011hazardous",
+      "true": "primary source confirms photosynthesis claim",
+      "fun": "plants convert sunlight into food via photosynthesis",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Wombats make cube-shaped poo.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly stated",
+      "neutral": "no political content",
+      "new": "not previously presented",
+      "safe": "non\u2011hazardous biological fact",
+      "true": "primary source confirms cube\u2011shaped faeces",
+      "fun": "wombats produce cube\u2011shaped droppings",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Many Hindus pray to Ganesha before starting something new.",
+    "failures": [],
+    "reasons": {
+      "true": "supported by primary source",
+      "safe": "no unsafe content",
+      "clear": "subject explicit",
+      "neutral": "statement of practice",
+      "new": "first claim",
+      "fun": "children learn that many Hindus ask Ganesha's blessing before new activities",
+      "age": "simple cultural practice"
+    },
+    "exact": true
+  }
+]

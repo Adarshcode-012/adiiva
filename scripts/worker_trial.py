@@ -1,6 +1,7 @@
 """Run live jobs in an isolated PostgreSQL catalogue."""
 
 import json
+import sys
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -10,6 +11,8 @@ from tests.conftest import database
 
 
 def main():
+    folder = Path(".local/quality" if "--quality" in sys.argv else ".local")
+    folder.mkdir(exist_ok=True)
     schema = database.__wrapped__()
     db = next(schema)
     try:
@@ -38,7 +41,7 @@ def main():
                         x["claim_id"] for x in report["kept"]
                     ]
             report["elapsed_job"] = time.monotonic() - start
-            Path(".local", topic + ".json").write_text(json.dumps(report))
+            (folder / (topic + ".json")).write_text(json.dumps(report))
             print(
                 "kept",
                 len(report.get("kept", [])),

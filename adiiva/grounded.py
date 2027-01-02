@@ -4,53 +4,12 @@ import hashlib
 import re
 import time
 
-import httpx
-from bs4 import BeautifulSoup
-
-from . import articles, gates, hosted, policy
-
-SOURCES = {
-    "octopus": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
-    "moon": "https://science.nasa.gov/moon/facts/",
-    "mercury (planet)": "https://science.nasa.gov/mercury/facts/",
-}
+from . import articles, gates, hosted, policy, publishers
+from .publishers import retrieve, terms
 
 
 def collect(topic):
-    doc = articles.collect(topic)
-    url = SOURCES.get(articles.normalize(topic)) or SOURCES.get(articles.normalize(doc["title"]))
-    doc["secondary"] = []
-    if url:
-        doc["requests"] += 1
-        response = httpx.get(url, timeout=30)
-        response.raise_for_status()
-        soup = BeautifulSoup(response.content, "html.parser")
-        for tag in soup.select(
-            "script,style,nav,footer,template,[hidden],[aria-hidden=true],[style],sup"
-        ):
-            tag.decompose()
-        for tag in soup.select("p,li"):
-            text = " ".join(tag.get_text(" ", strip=True).split())
-            doc["secondary"].extend(
-                x
-                for x in re.split(r"(?<=[.!?]) +", text)
-                if 25 < len(x) < 350 and x.endswith((".", "!", "?"))
-            )
-        doc["publisher_url"] = url
-    return doc
-
-
-def terms(text):
-    return {w[:5] for w in re.findall("[a-z0-9]+", text.lower()) if len(w) > 3}
-
-
-def retrieve(doc, quote):
-    keys = terms(quote)
-
-    def relevance(s):
-        return len(terms(s) & keys) / (1 + len(terms(s))) ** 0.5
-
-    return sorted(dict.fromkeys(doc["secondary"]), key=relevance, reverse=True)[:2]
+    return publishers.enrich(articles.collect(topic))
 
 
 def packet(doc, proposal):
@@ -80,11 +39,18 @@ def generate(doc, judge_model=hosted.JUDGE):
 
     def priority(p):
         return (
-            sum(len(terms(s) & terms(p["quote"])) for s in retrieve(doc, p["quote"])),
+            max(
+                (
+                    len(terms(s) & terms(p["quote"])) / (1 + len(terms(s) | terms(p["quote"])))
+                    for s in retrieve(doc, p["quote"])
+                ),
+                default=0,
+            ),
             articles.focus(p["quote"], doc["title"]),
         )
 
     selected = sorted(rows, key=priority, reverse=True)[:10]
+    selected = [{**p, "related": retrieve(doc, p["quote"])[:2]} for p in selected]
     proposals = hosted.write(doc["title"], selected) if selected else []
     packets = [packet(doc, p) for p in proposals]
     items = []
@@ -96,7 +62,7 @@ def generate(doc, judge_model=hosted.JUDGE):
             **meta,
             "support": v["support"],
             "independent": v["independent"],
-            "secondary_url": doc.get("publisher_url"),
+            "secondary_url": doc.get("origins", {}).get(v["independent"], doc.get("publisher_url")),
         }
         canonical = " ".join(re.findall(r"\w+", articles.normalize(text)))
         age, risk = policy.audience(text)

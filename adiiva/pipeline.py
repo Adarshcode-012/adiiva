@@ -236,7 +236,15 @@ def finish(conn, locked, mode, report, job):
                 or proof["revision"] != doc["revision"]
                 or len(item["text"]) > 140
                 or (item["metrics"]["surprising"] and not proof["independent"])
-                or (proof["independent"] and proof["independent"] not in doc["secondary"])
+                or (
+                    proof["independent"]
+                    and (
+                        proof["independent"] not in doc["secondary"]
+                        or not proof["secondary_url"]
+                        or doc.get("origins", {}).get(proof["independent"])
+                        != proof["secondary_url"]
+                    )
+                )
             ):
                 raise EvidenceError("Missing evidence")
         if item.get("first_failure") or len(kept) >= 10:

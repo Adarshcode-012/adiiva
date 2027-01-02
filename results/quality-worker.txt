@@ -1,0 +1,20 @@
+Groq rate limit. Waiting 9.0 seconds
+Groq rate limit. Waiting 9.0 seconds
+Octopus complete None
+kept 4 candidates 8
+Groq rate limit. Waiting 3.0 seconds
+Groq rate limit. Waiting 9.0 seconds
+Groq rate limit. Waiting 20.0 seconds
+Moon complete None
+kept 3 candidates 8
+Mercury complete None
+kept 0 candidates 0
+Groq rate limit. Waiting 14.0 seconds
+Groq rate limit. Waiting 26.0 seconds
+Mercury (planet) complete None
+kept 2 candidates 10
+Groq rate limit. Waiting 15.0 seconds
+Groq rate limit. Waiting 28.0 seconds
+Groq rate limit. Waiting 16.0 seconds
+Mercury (element) complete None
+kept 7 candidates 10

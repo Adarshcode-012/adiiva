@@ -53,6 +53,12 @@ if __name__ == "__main__":
                 {"topic": r["topic"], "candidate": r["sentence"], "previous": previous.copy()}
             )
             previous.append(r["sentence"])
-        votes = list(judge(requests, evaluation=True))
+        votes = []
+        if name == "decision_cases":
+            from scripts.assignment import examples, require_pass
+
+            votes = list(judge(examples()))
+            require_pass([v["failures"] for v in votes])
+        votes.extend(judge(requests[len(votes) :], evaluation=True))
         Path(".local", name + "-votes.json").write_text(json.dumps(votes))
         score(rows, [v["failures"] for v in votes])

@@ -1,6 +1,6 @@
 # ADIIVA
 
-A local prototype that writes short claims from public passages with GPT-OSS on Groq, checks source quotations and serves a ranked catalogue with per-reader history. See the [worker trial](results/worker.md) for current measurements. The extractive design note and earlier results describe the previous baseline.
+A local prototype that writes short claims from public passages with GPT-OSS on Groq, checks source quotations and serves a ranked catalogue with per-reader history. See the [source-backed evaluation](results/quality.md) for current checks and the [earlier worker trial](results/worker.md) for historical measurements. The extractive design note and earlier results describe the previous baseline.
 
 **Review status** Experimental. Source support can be wrong and the automated referees failed calibration. Keep this service private. See [the design and limitations](docs/engineering.md) and [measurement commands](results/commands.md).
 

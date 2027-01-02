@@ -1,0 +1,142 @@
+{
+  "120B": {
+    "Octopus": {
+      "candidates": 8,
+      "kept": 4,
+      "corroborated": 3,
+      "kept_corroborated": 3,
+      "publisher_pages": 4
+    },
+    "Moon": {
+      "candidates": 8,
+      "kept": 3,
+      "corroborated": 1,
+      "kept_corroborated": 1,
+      "publisher_pages": 3
+    },
+    "Mercury (planet)": {
+      "candidates": 10,
+      "kept": 2,
+      "corroborated": 2,
+      "kept_corroborated": 1,
+      "publisher_pages": 5
+    },
+    "Mercury (element)": {
+      "candidates": 10,
+      "kept": 7,
+      "corroborated": 3,
+      "kept_corroborated": 3,
+      "publisher_pages": 3
+    }
+  },
+  "20B": {
+    "Octopus": {
+      "candidates": 8,
+      "kept": 1,
+      "corroborated": 5,
+      "kept_corroborated": 1,
+      "publisher_pages": 4
+    },
+    "Moon": {
+      "candidates": 8,
+      "kept": 0,
+      "corroborated": 7,
+      "kept_corroborated": 0,
+      "publisher_pages": 3
+    },
+    "Mercury (planet)": {
+      "candidates": 10,
+      "kept": 0,
+      "corroborated": 5,
+      "kept_corroborated": 0,
+      "publisher_pages": 5
+    },
+    "Mercury (element)": {
+      "candidates": 10,
+      "kept": 0,
+      "corroborated": 9,
+      "kept_corroborated": 0,
+      "publisher_pages": 3
+    }
+  },
+  "previous_20B_kept": 14,
+  "first_failures_20B": {
+    "fun": 32,
+    "true": 3
+  },
+  "first_failures_120B": {
+    "fun": 3,
+    "new": 4,
+    "true": 11,
+    "age": 1,
+    "clear": 1
+  },
+  "replayed": 40,
+  "original_corroborated": 2,
+  "original_failures": {
+    "clear": 0,
+    "neutral": 0,
+    "new": 0,
+    "safe": 0,
+    "true": 22,
+    "fun": 14,
+    "age": 13
+  },
+  "replay_transitions": [
+    {
+      "index": 2,
+      "failed": [
+        "safe"
+      ],
+      "reasons": {
+        "safe": "Excluded content: sexual or mating reference"
+      }
+    },
+    {
+      "index": 7,
+      "failed": [
+        "safe",
+        "true"
+      ],
+      "reasons": {
+        "safe": "Excluded content: sexual or mating reference",
+        "true": "Temporal relation or event not preserved verbatim"
+      }
+    },
+    {
+      "index": 23,
+      "failed": [
+        "true",
+        "fun",
+        "age"
+      ],
+      "reasons": {
+        "true": "No exact supporting sentence / Source relation: changed / claim adds detail not in source",
+        "fun": "none",
+        "age": "requires understanding magnetic polarity details"
+      }
+    },
+    {
+      "index": 38,
+      "failed": [
+        "clear",
+        "safe",
+        "true"
+      ],
+      "reasons": {
+        "clear": "Missing explicit subject or unresolved pronoun / subject pronoun lacks antecedent",
+        "safe": "Death involving poisoning or ingestion / describes fatal poisoning",
+        "true": "No exact supporting sentence / Source relation: unsupported / no independent documentary evidence"
+      }
+    }
+  ],
+  "replay_failures": {
+    "clear": 4,
+    "neutral": 0,
+    "new": 0,
+    "safe": 3,
+    "true": 14,
+    "fun": 13,
+    "age": 1
+  }
+}

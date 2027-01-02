@@ -1,0 +1,13 @@
+Octopus 8 1
+Moon 8 0
+Groq rate limit. Waiting 13.0 seconds
+Groq rate limit. Waiting 30.0 seconds
+Groq rate limit. Waiting 2.0 seconds
+Groq rate limit. Waiting 9.0 seconds
+Mercury (planet) 10 0
+Groq rate limit. Waiting 17.0 seconds
+Groq rate limit. Waiting 25.0 seconds
+Groq rate limit. Waiting 14.0 seconds
+Groq rate limit. Waiting 2.0 seconds
+Groq rate limit. Waiting 11.0 seconds
+Mercury (element) 10 0
