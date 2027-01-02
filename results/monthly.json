@@ -1,0 +1,15 @@
+{
+  "monthly_usd_estimate": {
+    "generation": 11073.0,
+    "database": 1497.6,
+    "catalogue_storage": 118.56,
+    "history_storage": 91.2,
+    "fetch": 367.2,
+    "workers": 581.76,
+    "bandwidth": 215.71
+  },
+  "total_usd": 13945.03,
+  "per_thousand_usd": 4.648,
+  "egress_gb": 2073.6,
+  "demo_730h_usd": 21.83
+}

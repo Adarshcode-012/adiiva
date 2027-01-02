@@ -1,5 +1,0 @@
-Giraffe None 1
-Giraffe exhausted 0
-Girafe None 1
-Mercury None 0
-All browser assertions passed

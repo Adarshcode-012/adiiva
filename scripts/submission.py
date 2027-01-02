@@ -65,12 +65,6 @@ def summarize(rows, db):
 
 
 def main():
-    archive = [
-        json.loads(s) for s in Path("../ADIIVA-corrected/samples.jsonl").read_text().splitlines()
-    ]
-    assert len({r["topic"] for r in archive}) == 10
-    assert all(r["cost"] and r["evidence"] and r["reasons"] for r in archive)
-    lines("samples.jsonl", archive)
     paired = json.loads((SOURCE / "review.json").read_text())
     rows, other = [], []
     for second in paired:
@@ -93,22 +87,12 @@ def main():
     }
     with sqlite3.connect("file:.local/groq.sqlite3?mode=ro", uri=True) as db:
         summary = {
-            "archive": Counter(r["decision"] for r in archive),
             "proxy": proxy,
             "120b": summarize(rows, db),
             "20b": summarize(other, db),
         }
-    monthly = 730 * (0.0224 + 0.005) + 20 * 0.0912
-    summary["scenario"] = {
-        "hours": 730,
-        "disk_gib": 20,
-        "monthly_demo": monthly,
-        "credit_months": 100 / monthly,
-        "generation_monthly_floor": summary["120b"]["usd_per_thousand"] * 100 * 30,
-        "generation_monthly_target": 0.50 * 100 * 30,
-    }
     output = json.dumps(summary, indent=2)
-    (ROOT / "submission.json").write_text(output + "\n")
+    (ROOT / "benchmark.json").write_text(output + "\n")
     print(output)
 
 

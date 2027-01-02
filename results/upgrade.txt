@@ -1,5 +1,0 @@
-Penguin 2 13 None
-Replay, receipts, attribution, new reader and exhaustion passed
-Receipts, attribution, new reader and exhaustion passed
-Giraffe 2 13 None
-Receipts, attribution, new reader and exhaustion passed

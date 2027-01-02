@@ -1,9 +1,4 @@
 {
-  "archive": {
-    "rejected": 135,
-    "kept": 14,
-    "held": 1
-  },
   "proxy": {
     "kept": 16,
     "confirmed_both": 16,
@@ -77,13 +72,5 @@
     "secondary": 26,
     "usd": 0.0086621,
     "usd_per_thousand": 8.6621
-  },
-  "scenario": {
-    "hours": 730,
-    "disk_gib": 20,
-    "monthly_demo": 21.826,
-    "credit_months": 4.5816915605241455,
-    "generation_monthly_floor": 3147.435,
-    "generation_monthly_target": 1500.0
   }
 }

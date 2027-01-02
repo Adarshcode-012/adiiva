@@ -9,7 +9,7 @@ The Mumbai instance runs Ubuntu on t3.small with Standard CPU credits. AWS Budge
 This deployment uses the instance's automatically assigned public address. A stop and start can change it. If that happens, verify the new address and host key, repeat the startup command and update the published URL. Do not start resources on a paid plan.
 
 1. In AWS open Billing and Cost Management → Free Tier and Credits. Confirm the free plan, usable credit balance and expiry. Under Budgets → Create budget → Use a template → Zero spend budget, enter the notification email and create the budget. Check the subscription. An alert is not a spending cap.
-2. [Mumbai pricing snapshot](../results/aws-prices.txt) and [scenario](../results/submission.json) give $21.83 before credits per 730 hours for one Linux t3.small, a 20 GiB gp3 disk and one public IPv4. $100 covers about 4.58 months only if fully available and valid. Transfers, snapshots and excess CPU usage are excluded. Select Standard CPU credits. Check for existing resources first.
+2. [Mumbai pricing snapshot](../results/aws-prices.txt) and [scenario](../results/monthly.json) give $21.83 before credits per 730 hours for one Linux t3.small, a 20 GiB gp3 disk and one public IPv4. Transfers, snapshots and excess CPU usage are excluded. Select Standard CPU credits. Check for existing resources first.
 3. In ap-south-1 open EC2 → Instances. Reuse the existing machine after checking its OS, data and current charges. If resizing is safe, stop the instance, choose Actions → Instance settings → Change instance type → t3.small and start it. Record its current public IPv4. Keep inbound web ports 80 and 443. Allow SSH temporarily only from your own public IPv4 /32. Keep PostgreSQL private. Verify the host fingerprint against EC2 system logs.
 4. On Ubuntu with Docker Engine and the Compose plugin installed per [Docker's instructions](https://docs.docker.com/engine/install/ubuntu/), run the following in the SSH session. Enter the Groq Free credential at the hidden prompt only. The script prepares swap and private secrets, starts Compose and tries Caddy HTTPS. For Amazon Linux use the matching OS installation instructions and ec2-user login.
 
@@ -28,7 +28,7 @@ $ip = Read-Host "EC2 public IPv4"
 ssh -i "$HOME\Downloads\adiiva-key.pem" "ubuntu@$ip" "cd adiiva && sed -n 's/^DEMO_TOKEN=//p' .env" | Set-Clipboard
 ```
 
-Use Reviewer on the HTTPS site to submit a topic and Reader to fetch results. A new catalogue starts empty. If TLS fails, HTTP is for anonymous reads only. Never send an invitation over HTTP. Reboot and verify the health endpoint, worker status and retained data. From a separate network run `python -m scripts.site_check https://PUBLIC-IP.sslip.io` with the actual address. The smoke probe cannot establish peak performance.
+Use Reviewer on the HTTPS site to submit a topic and Reader to fetch results. A new catalogue starts empty. If TLS fails, HTTP is for anonymous reads only. Never send an invitation over HTTP. Reboot and verify the health endpoint, worker status and retained data. From a separate network run `python -m scripts.site_check https://adiiva.PUBLIC-IP.sslip.io` with the actual address. The smoke probe cannot establish peak performance.
 
 The edge blocks administrative operations. Generation requires an invitation and a signed reader. Limits apply per signed profile in one process. Profile creation has an additional network limit. Sessions can be replaced and process counters reset on reboot. Rotate a leaked invitation and use persistent per-invitation limits before wider access.
 
@@ -42,6 +42,6 @@ Across 10 completed topics the worker kept 32 of 170 candidates and rejected 138
 
 The external smoke test made 14 sequential HTTPS fetches and delivered 12 distinct claims. Client p99 was 78.57 ms. This small probe includes internet latency and cannot establish peak server performance.
 
-[Deployment decisions](../results/samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](../results/live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The old samples.jsonl is historical. A quota wait is not a completed topic.
+[Deployment decisions](../results/samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](../results/live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. A quota wait is not a completed topic.
 
 Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](../results/site-check.txt) includes both filter combinations. [Separate reader sessions](../results/live-reads.json) show plural and typo delivery and no repeats for the first reader. For the latest coverage see [all tile counts](../results/tiles.json).

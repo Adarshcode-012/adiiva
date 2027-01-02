@@ -1,3 +1,0 @@
-Giraffe 2 13 None
-Replay, receipts, attribution, new reader and exhaustion passed
-Withdrawal passed

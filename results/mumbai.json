@@ -1,0 +1,45 @@
+{
+  "r6i.xlarge": 0.26,
+  "gp3": 0.0912,
+  "c6i.large": 0.085,
+  "m6i.large": 0.101,
+  "egress": 0.1093,
+  "source_rows_description_usd_sku_url": [
+    [
+      "$0 for 100GB of data transfer out to the internet, aggregated globally, each month",
+      "0.0000000000",
+      "PB257JUQ8U6E6UPM",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/ap-south-1/index.csv"
+    ],
+    [
+      "$0.101 per On Demand Linux m6i.large Instance Hour",
+      "0.1010000000",
+      "94RESZ9HYKGA3SM6",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv"
+    ],
+    [
+      "$0.0912 per GB-month of General Purpose (gp3) provisioned storage - Asia Pacific (Mumbai)",
+      "0.0912000000",
+      "D7RMW443YWTMZ4V5",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv"
+    ],
+    [
+      "$0.26 per On Demand Linux r6i.xlarge Instance Hour",
+      "0.2600000000",
+      "PYU3N2BRV4U5HXDC",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv"
+    ],
+    [
+      "$0.085 per On Demand Linux c6i.large Instance Hour",
+      "0.0850000000",
+      "WKK74N6JKCS8F65A",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv"
+    ],
+    [
+      "$0.1093 per GB - first 10 TB / month data transfer out beyond the global free tier",
+      "0.1093000000",
+      "UKQ34C8EAAJUUK8Q",
+      "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/ap-south-1/index.csv"
+    ]
+  ]
+}

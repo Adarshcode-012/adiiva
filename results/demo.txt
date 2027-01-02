@@ -1,2 +1,0 @@
-Duration: 00:01:21.00, start: 0.000000, bitrate: 57 kb/s
-frame= 1620 fps=1260 q=-0.0 Lsize=N/A time=00:01:21.00 bitrate=N/A speed=  63x elapsed=0:00:01.28

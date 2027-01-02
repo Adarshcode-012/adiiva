@@ -1,0 +1,100 @@
+{
+  "active": 30,
+  "withdrawn": [
+    {
+      "claim_id": 512,
+      "withdrawn_at": "2027-01-02T16:47:24.307023+00:00",
+      "reason": "Incorrect comparison of a powered aircraft to a glider."
+    },
+    {
+      "claim_id": 577,
+      "withdrawn_at": "2027-01-02T16:47:24.313192+00:00",
+      "reason": "Outdated description of the mill as current after its 2013 closure."
+    }
+  ],
+  "fresh_readers": [
+    {
+      "topic": "Wright brothers",
+      "band": "6-8",
+      "safety": "strict",
+      "returned": [],
+      "excluded": 512
+    },
+    {
+      "topic": "Wright brothers",
+      "band": "9-12",
+      "safety": "standard",
+      "returned": [
+        513
+      ],
+      "excluded": 512
+    },
+    {
+      "topic": "Lake Baikal",
+      "band": "6-8",
+      "safety": "strict",
+      "returned": [
+        576,
+        578,
+        579
+      ],
+      "excluded": 577
+    },
+    {
+      "topic": "Lake Baikal",
+      "band": "9-12",
+      "safety": "standard",
+      "returned": [
+        576,
+        578,
+        579
+      ],
+      "excluded": 577
+    },
+    {
+      "topic": "History",
+      "band": "6-8",
+      "safety": "strict",
+      "returned": [],
+      "excluded": 512
+    },
+    {
+      "topic": "History",
+      "band": "9-12",
+      "safety": "standard",
+      "returned": [
+        513
+      ],
+      "excluded": 512
+    },
+    {
+      "topic": "Geography",
+      "band": "6-8",
+      "safety": "strict",
+      "returned": [
+        192,
+        193,
+        194,
+        576,
+        578,
+        579
+      ],
+      "excluded": 577
+    },
+    {
+      "topic": "Geography",
+      "band": "9-12",
+      "safety": "standard",
+      "returned": [
+        192,
+        193,
+        194,
+        195,
+        576,
+        578,
+        579
+      ],
+      "excluded": 577
+    }
+  ]
+}
