@@ -14,14 +14,15 @@ Reviewer requires a separate invitation sent privately. Enter it only on the HTT
 
 ## What doesn't work
 
-- [Apollo 11 and its alias](results/apollo-check.json) returned no facts for fresh readers under either tested setting. Its final worker decision is unconfirmed. The JSONL below is the earlier Octopus-only snapshot. The [tile check](results/tiles.json) covers the newer inventory including Moon and Mercury (planet), both generated live without an archive import.
+- [Apollo 11 and its alias](results/apollo-check.json) returned no facts under either setting. The worker finished and rejected all 16 candidates. The first failed check was Fun for 15 and True for one. See the [recorded decisions](results/samples-current.jsonl). Moon and Mercury (planet) were generated live without an archive import.
+- The public HTTPS link worked on a mobile hotspot. Another network resolved the hostname to a different address and failed certificate verification. Do not bypass certificate warnings.
 - Reader searches never generate unknown topics. The [topic list](https://adiiva.13.201.4.79.sslip.io/v1/topics) shows published inventory. Tiles reflect the selected age and safety filters. A reader can exhaust a tile through another search because categories and individual topics share facts. See [fresh-reader results](results/tiles.json).
 - Replay and withdrawal require server access. Generation needs a private Reviewer invitation. Groq rate limits can leave jobs waiting after the page times out.
 - The free plan cannot demonstrate 100,000 facts a day. The hosted quality gate and list-price target remain unmet. The [evaluation](results/evaluation.md) separates earlier experiments from the live sample.
 
 ## Live measurements
 
-The initial Octopus export includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
+Across 10 completed topics the worker kept 32 of 170 candidates and rejected 138. The list-price floor is $3.691 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
 
 The external smoke test made 14 sequential HTTPS fetches and delivered 12 distinct claims. Client p99 was 78.57 ms. This small probe includes internet latency and cannot establish peak server performance.
 

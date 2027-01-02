@@ -52,10 +52,27 @@ Source excerpts retain their original links and attribution in the JSONL. Wikipe
 
 ## Live deployment snapshot
 
-The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
+Across 10 completed topics the worker kept 32 of 170 candidates and rejected 138. The list-price floor is $3.691 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
 
 The external smoke test made 14 sequential HTTPS fetches and delivered 12 distinct claims. Client p99 was 78.57 ms. This small probe includes internet latency and cannot establish peak server performance.
 
-[Deployment decisions](samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The original ten-topic sample is historical. A quota wait is not a completed topic.
+[Deployment decisions](samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The old samples.jsonl is historical. A quota wait is not a completed topic.
 
-Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](site-check.txt) includes both filter combinations. [Separate reader sessions](live-reads.json) show plural and typo delivery and no repeats for the first reader. The expanded smoke test returned seven distinct claims for Cattle. Searching Cow afterward returned no repeats.
+Run `python -m scripts.site_check https://adiiva.13.201.4.79.sslip.io` from a separate computer. [Test output](site-check.txt) includes both filter combinations. [Separate reader sessions](live-reads.json) show plural and typo delivery and no repeats for the first reader. For the latest coverage see [all tile counts](../results/tiles.json).
+
+### Production decisions by topic
+
+| Topic | Candidates | Kept | Rejected | First failed check |
+| --- | ---: | ---: | ---: | --- |
+| Octopus | 16 | 5 | 11 | True 8, New 2, Fun 1 |
+| Moon | 16 | 1 | 15 | True 12, Fun 2, New 1 |
+| Mercury (planet) | 16 | 2 | 14 | Fun 9, True 5 |
+| Volcanoes | 16 | 4 | 12 | True 6, Fun 4, New 2 |
+| Venus | 16 | 4 | 12 | True 6, New 3, Fun 3 |
+| Cow | 22 | 7 | 15 | Fun 8, True 6, New 1 |
+| Diwali | 15 | 3 | 12 | Fun 10, Clear 1, True 1 |
+| Apollo 11 | 16 | 0 | 16 | Fun 15, True 1 |
+| Wright brothers | 21 | 2 | 19 | True 9, Fun 8, Clear 2 |
+| Lake Baikal | 16 | 4 | 12 | True 7, Fun 5 |
+
+The 80 recorded model calls total $0.11809843 at list prices. The exported rows record $0 in provider charges. The first failure counts each rejected candidate once. These are pipeline verdicts, not independent accuracy labels.
