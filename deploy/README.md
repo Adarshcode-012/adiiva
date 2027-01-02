@@ -32,6 +32,10 @@ Use Reviewer on the HTTPS site to submit a topic and Reader to fetch results. A 
 
 The edge blocks administrative operations. Generation requires an invitation and a signed reader. Limits apply per signed profile in one process. Profile creation has an additional network limit. Sessions can be replaced and process counters reset on reboot. Rotate a leaked invitation and use persistent per-invitation limits before wider access.
 
+## Reboot check
+
+After a graceful OS reboot, the Linux boot ID changed. All four services restarted automatically. An initial HTTP 502 cleared during startup. The ordered checksum of claim IDs and sentences was identical before and after. [Boot test](../results/reboot.txt) · [External reader](../results/post-reboot.txt)
+
 ## Live deployment snapshot
 
 The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.

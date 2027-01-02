@@ -1,0 +1,14 @@
+Before reboot
+adiiva-edge-1 Up 2 minutes
+adiiva-api-1 Up 3 minutes (healthy)
+adiiva-worker-1 Up About an hour
+adiiva-db-1 Up About an hour (healthy)
+Active claims: 5 sha256: 04fceec098ad1d28b0d9ba712dc880896e3561a14f9553ce2cdb15be85dc55b7
+Boot ID changed: True
+After reboot
+adiiva-edge-1 Up 18 seconds
+adiiva-api-1 Up 18 seconds (healthy)
+adiiva-worker-1 Up 18 seconds
+adiiva-db-1 Up 18 seconds (healthy)
+Active claims: 5 sha256: 04fceec098ad1d28b0d9ba712dc880896e3561a14f9553ce2cdb15be85dc55b7
+All pre-reboot active claims retained. HTTPS health ready.
