@@ -49,3 +49,13 @@ Keep 20B for drafting and 120B as the provisional judge. The smaller judge saved
 [The public site](https://13.201.4.79.sslip.io) passed [external access checks](public-check.txt). Peak latency through the deployed stack remains unmeasured. Free Groq cannot demonstrate 100,000 kept facts a day. The cost floor, failed gate, incomplete controls and unvalidated precision and recall block release. Thin sources can yield nothing. The cache reuses successful jobs for the same normalized input, but distinct aliases may still start new generation. Recheck stale evidence, test cross-alias generation, measure queue time and database lock waits, then repeat the mixed test on the actual deployed path. Keep the judge gate mandatory.
 
 Source excerpts retain their original links and attribution in the JSONL. Wikipedia contributions are available under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). Other publishers retain their rights.
+
+## Live deployment snapshot
+
+The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
+
+The external smoke test made 14 sequential HTTPS fetches and delivered 5 distinct claims. Client p99 was 78.96 ms. This small probe includes internet latency and cannot establish peak server performance.
+
+[Deployment decisions](samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The original ten-topic sample is historical. A quota wait is not a completed topic.
+
+Run `python -m scripts.site_check https://13.201.4.79.sslip.io` from a separate computer. [Test output](site-check.txt) includes both filter combinations. [Separate reader sessions](live-reads.json) show plural and typo delivery and no repeats for the first reader. Both cattle queries were empty. The test does not establish successful synonym delivery.

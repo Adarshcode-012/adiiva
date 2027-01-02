@@ -2,7 +2,7 @@
 
 ADIIVA turns public passages into short facts for children and serves each reader a ranked catalogue with delivery history.
 
-**[Open ADIIVA](https://13.201.4.79.sslip.io)** · [Health](https://13.201.4.79.sslip.io/health) · [EC2 setup](deploy/README.md) · [Local demo](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
+**[Open ADIIVA](https://13.201.4.79.sslip.io)** · [Health](https://13.201.4.79.sslip.io/health) · [EC2 setup](deploy/README.md) · [Live API walkthrough](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
 
 **Review the evidence** in the [evaluation, benchmark and limitations](results/evaluation.md), [old ten-topic sample (article-v1)](results/samples.jsonl), [hosted decisions](results/hosted.jsonl) and [production gate](results/audit.json). The hosted gate fails and the measured cost exceeds the brief. The prototype needs supervised evaluation. Historical results under results/ describe earlier builds.
 
@@ -10,7 +10,15 @@ ADIIVA turns public passages into short facts for children and serves each reade
 
 Anyone with the link can use Reader. Choose Ages 9–12 and Standard safety for the widest selection. A new search excludes delivered claims. Switch reader profiles for a separate history. Search Mercury to choose a meaning. An empty topic does not trigger model calls.
 
-Reviewer requires a separate invitation sent privately. Enter it only on the HTTPS site. Select Live sources, type a topic and choose Generate and verify. Free-tier delays can exceed the page timeout. Resubmit the same name to retrieve its pending or published run. The first three requests were queued while the provider was rate-limiting generation. [Public access checks](results/public-check.txt) cover the reader, health, static assets and restricted routes.
+Reviewer requires a separate invitation sent privately. Enter it only on the HTTPS site. Select Live sources, type a topic and choose Generate and verify. Free-tier delays can exceed the page timeout. Resubmit the same name to retrieve its pending or published run. A rate limit can delay a pending job even while catalogue reads work. [Public access checks](results/public-check.txt) cover the reader, health, static assets and restricted routes.
+
+## Live measurements
+
+The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
+
+The external smoke test made 14 sequential HTTPS fetches and delivered 5 distinct claims. Client p99 was 78.96 ms. This small probe includes internet latency and cannot establish peak server performance.
+
+[Current JSONL](results/samples-current.jsonl) · [Recorded usage](results/live-summary.json) · [External fetches](results/site-check.txt) · [Reader comparison](results/live-reads.json)
 
 ## Tools and assistance
 
@@ -30,7 +38,7 @@ uv run --extra evaluation python scripts/local.py --gateway
 
 For a larger local queue, set ADIIVA_JOBS_PER_MINUTE and pass --workers to the launcher. Compose also supports scaling the worker service. Open the loopback URL printed by the launcher (use the gateway port when enabled). For API-only delivery omit the gateway flag. The launcher creates a private cluster and separate application roles under .local. Use the review.token file inside the port directory for Reviewer. Keep it out of logs and recordings. Select a fresh subject, inspect the rejected candidates and open the cited revision. Change to Reader and choose the older age band and standard safety for the broadest results. A new profile starts independent history. Use server-issued request keys so expired retries can be recognized after cleanup. Legacy random keys can be treated as fresh after pruning. A missing topic can take several seconds or yield nothing. Create an empty file named stop in the port directory for graceful shutdown.
 
-For Compose, provision independent long random alphanumeric DB_SECRET, API_SECRET, WORKER_SECRET and REVIEW_TOKEN values in the environment. Set GROQ_API_KEY for the worker and a separate random DEMO_TOKEN for reviewers. The worker downloads its pinned embedding model on first start. Run `docker compose up --build --wait`. The database volume persists. Back up existing data first. Migrations retire earlier approvals, preserving history. Compose configuration was checked locally. Local restart and signed reads passed against the existing PostgreSQL catalogue. The container build was interrupted by host memory pressure. Image startup and hosted persistence remain unverified.
+For Compose, provision independent long random alphanumeric DB_SECRET, API_SECRET, WORKER_SECRET and REVIEW_TOKEN values in the environment. Set GROQ_API_KEY for the worker and a separate random DEMO_TOKEN for reviewers. The worker downloads its pinned embedding model on first start. Run `docker compose up --build --wait`. The database volume persists. Back up existing data first. Migrations retire earlier approvals, preserving history. Compose started successfully on EC2. Hosted restart verification is pending.
 
 Read the interactive API schema at /docs. Reader sessions come from POST /v1/readers. Send the token as X-Reader-Token to POST /v1/request-id and POST /v1/fetch with the returned reader_id. Retry the identical request with the same request_id. Use a fresh key for the next page. Review operations require bearer authorization and generation needs a UUID Idempotency-Key. See scripts/smoke.py for an executable example.
 

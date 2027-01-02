@@ -31,3 +31,13 @@ ssh -i "$HOME\Downloads\adiiva-key.pem" "ubuntu@$ip" "cd adiiva && sed -n 's/^DE
 Use Reviewer on the HTTPS site to submit a topic and Reader to fetch results. A new catalogue starts empty. If TLS fails, HTTP is for anonymous reads only. Never send an invitation over HTTP. Reboot and verify the health endpoint, worker status and retained data. From a separate network run `python -m scripts.site_check https://PUBLIC-IP.sslip.io` with the actual address. The smoke probe cannot establish peak performance.
 
 The edge blocks administrative operations. Generation requires an invitation and a signed reader. Limits apply per signed profile in one process. Profile creation has an additional network limit. Sessions can be replaced and process counters reset on reboot. Rotate a leaked invitation and use persistent per-invitation limits before wider access.
+
+## Live deployment snapshot
+
+The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
+
+The external smoke test made 14 sequential HTTPS fetches and delivered 5 distinct claims. Client p99 was 78.96 ms. This small probe includes internet latency and cannot establish peak server performance.
+
+[Deployment decisions](../results/samples-current.jsonl) are exported from the live PostgreSQL reports. Each line contains the machine decision, source, checks, reasons and cost. [Recorded usage](../results/live-summary.json) counts successful model calls once per request hash in completed job ledgers, including rejected candidates. MiniLM runs locally. The original ten-topic sample is historical. A quota wait is not a completed topic.
+
+Run `python -m scripts.site_check https://13.201.4.79.sslip.io` from a separate computer. [Test output](../results/site-check.txt) includes both filter combinations. [Separate reader sessions](../results/live-reads.json) show plural and typo delivery and no repeats for the first reader. Both cattle queries were empty. The test does not establish successful synonym delivery.
