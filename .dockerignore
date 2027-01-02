@@ -6,6 +6,7 @@
 !scripts/
 !scripts/release.py
 !scripts/runtime.sql
+!scripts/warm.py
 !adiiva/
 !scripts/
 !scripts/release.py

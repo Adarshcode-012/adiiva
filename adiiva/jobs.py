@@ -48,7 +48,7 @@ def enqueue(conn, request_id, topic, mode, parent=None):
         (topic, mode),
     ).scalar()
     if not job:
-        if sql(
+        if not os.getenv("ADIIVA_PRIVATE_GENERATION") == "1" and sql(
             "SELECT count(*) FROM jobs WHERE created_at>now()-interval '1 minute'"
         ).scalar_one() >= int(os.getenv("ADIIVA_JOBS_PER_MINUTE", "20")):
             raise Busy

@@ -92,7 +92,7 @@ def create_app(engine=None, token=None):
     def authorize(request, reader=None):
         credential = request.headers.get("X-Reader-Token")
         if credential and secrets.compare_digest(credential.encode(), token.encode()):
-            sessions.limit("app", 6000)
+            sessions.limit(("app", reader), 6000)
             return
         sessions.verify(credential, reader)
 
@@ -101,6 +101,22 @@ def create_app(engine=None, token=None):
             raise HTTPException(403, "Invalid reviewer token")
 
     protected = [Depends(reviewer)]
+    private = os.getenv("ADIIVA_PRIVATE_GENERATION") == "1"
+    invite = os.getenv("DEMO_TOKEN", "")
+
+    def demo(request: Request, credentials: Annotated[HTTPAuthorizationCredentials, Depends(auth)]):
+        if secrets.compare_digest(credentials.credentials.encode(), token.encode()):
+            return
+        if not invite or not secrets.compare_digest(
+            credentials.credentials.encode(), invite.encode()
+        ):
+            raise HTTPException(403, "Invalid demo invitation")
+        reader = sessions.verify(request.headers.get("X-Reader-Token"))
+        if request.method == "POST":
+            sessions.limit(("generate", reader), 2)
+        return reader
+
+    demo_access = [Depends(demo)]
 
     @app.exception_handler(jobs.Conflict)
     def conflict(request, exc):
@@ -132,7 +148,7 @@ def create_app(engine=None, token=None):
     if fixture:
         fixture.mount(app, protected)
 
-    @app.post("/v1/generations", status_code=202, dependencies=protected)
+    @app.post("/v1/generations", status_code=202, dependencies=demo_access)
     def generate(data: Generation, key: RequestKey):
         resolution = resolve(data.topic, fuzzy=False)
         if resolution.choices:
@@ -156,7 +172,7 @@ def create_app(engine=None, token=None):
         with engine.begin() as c:
             return {"job_id": jobs.enqueue(c, key, data.topic, data.mode)}
 
-    @app.get("/v1/jobs/{job_id}", dependencies=protected)
+    @app.get("/v1/jobs/{job_id}", dependencies=demo_access)
     def review(job_id: UUID):
         with engine.connect() as c:
             row = c.exec_driver_sql("SELECT * FROM jobs WHERE id=%s", (job_id,)).mappings().first()
@@ -218,6 +234,8 @@ def create_app(engine=None, token=None):
 
     def prepare(c, raw, status):
         reply = {"status": status, "facts": []}
+        if private:
+            return reply
         if not discovery.appropriate(raw) or gates.unsafe(raw):
             return reply
         name = discovery.normalize(raw)

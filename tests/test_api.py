@@ -285,3 +285,40 @@ def test_library(api):
         ).status_code
         == 202
     )
+
+
+def test_private_discovery_and_reader_isolation(engine, monkeypatch):
+    monkeypatch.setenv("ADIIVA_PRIVATE_GENERATION", "1")
+    monkeypatch.setenv("DEMO_TOKEN", "a-private-test-invite")
+    with TestClient(create_app(engine, TOKEN)) as client:
+        a, b = [client.post("/v1/readers").json() for _ in range(2)]
+
+        def submit(reader):
+            return client.post(
+                "/v1/generations",
+                json={"topic": "Tiger"},
+                headers={
+                    "Authorization": "Bearer a-private-test-invite",
+                    "X-Reader-Token": reader["token"],
+                    "Idempotency-Key": key(),
+                },
+            )
+
+        h = {"X-Reader-Token": a["token"]}
+        payload = request("Neverheardofplace")
+        payload["reader_id"] = a["reader_id"]
+        payload["request_id"] = client.post("/v1/request-id", headers=h).json()["request_id"]
+        assert client.post("/v1/fetch", headers=h, json=payload).json().get("state") != "preparing"
+        with engine.connect() as conn:
+            assert conn.exec_driver_sql("select count(*) from jobs").scalar_one() == 0
+        assert submit(a).status_code == 202
+        assert submit(a).status_code == 202
+        assert submit(a).status_code == 429
+        assert submit(b).status_code == 202
+        assert (
+            client.post(
+                "/v1/admin/prune-receipts",
+                headers={"Authorization": "Bearer a-private-test-invite"},
+            ).status_code
+            == 403
+        )

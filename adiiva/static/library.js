@@ -116,6 +116,14 @@ async function api(path, data, privateCall = false, readerKey) {
   const headers = { "Content-Type": "application/json" };
   if (readerKey) headers["X-Reader-Token"] = readerKey;
   if (privateCall) {
+    if (location.protocol !== "https:" && !["127.0.0.1", "localhost"].includes(location.hostname))
+      throw Error("Use HTTPS for reviewer access.");
+    let demo = JSON.parse(sessionStorage.getItem("demo-session"));
+    if (!demo || Number(demo.token.split(".")[1]) * 1000 <= Date.now()) {
+      demo = await api("readers", {});
+      sessionStorage.setItem("demo-session", JSON.stringify(demo));
+    }
+    headers["X-Reader-Token"] = demo.token;
     headers.Authorization = "Bearer " + el("token").value.trim();
     headers["Idempotency-Key"] = uuid();
   }
