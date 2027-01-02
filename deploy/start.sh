@@ -26,13 +26,15 @@ if [[ ! -e .env ]]; then
   unset key
 fi
 chmod 600 .env
-export SITE="https://$1.sslip.io"
+public="https://adiiva.$1.sslip.io"
+export SITE="$public, https://$1.sslip.io"
 compose=(sudo env SITE="$SITE" docker compose -f compose.yaml -f compose.edge.yaml)
 "${compose[@]}" up --build -d --wait --wait-timeout 300
-if ! curl -fsS --retry 8 --retry-all-errors --retry-delay 5 "$SITE/health"; then
+if ! curl -fsS --retry 8 --retry-all-errors --retry-delay 5 "$public/health"; then
   export SITE="http://$1"
+  public="$SITE"
   sudo env SITE="$SITE" docker compose -f compose.yaml -f compose.edge.yaml up -d --no-deps edge
-  curl -fsS "$SITE/health"
+  curl -fsS "$public/health"
   echo "HTTP fallback is for public reading only. Do not send credentials."
 fi
-printf '\n%s\n' "$SITE"
+printf '\n%s\n' "$public"

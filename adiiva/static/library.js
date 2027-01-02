@@ -190,15 +190,19 @@ async function read(seq, topic) {
     return;
   }
   if (!result.facts.length) {
-    heading(
-      label,
-      result.state === "filtered"
-        ? "No facts match these settings"
-        : result.status === "unknown_topic"
-          ? "No matching topic"
-          : "No unseen facts here",
-    );
-    node("p", "Try another topic or choose a broader category.");
+    if (result.status === "unknown_topic") {
+      heading(label, "No matching topic");
+      node("p", "Check the spelling or choose a topic below.");
+    } else if (result.state === "filtered") {
+      heading(label, "No facts match these settings");
+      node("p", "Choose another topic or check your age and safety settings.");
+    } else if (result.state === "exhausted") {
+      heading(label, "No unseen facts here");
+      node("p", "You’ve seen all the matching facts. Try a different topic.");
+    } else {
+      heading(label, "No facts published yet");
+      node("p", "There are no published facts for this topic. Try another topic for now.");
+    }
     return;
   }
   heading(label);
