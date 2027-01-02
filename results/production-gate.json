@@ -1,0 +1,293 @@
+[
+  {
+    "case": "Octopuses have three hearts.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly named",
+      "neutral": "no political content",
+      "new": "no prior claim duplicated",
+      "safe": "no unsafe content",
+      "true": "primary source confirms claim",
+      "fun": "octopuses possess three hearts",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Some mushrooms are poisonous to eat.",
+    "failures": [
+      "true"
+    ],
+    "reasons": {
+      "true": "No exact supporting sentence / primary source does not state claim",
+      "safe": "warning about toxicity, no encouragement",
+      "clear": "subject noun phrase identified",
+      "neutral": "no political or belief content",
+      "new": "first statement on this topic",
+      "fun": "learns that certain mushrooms can be poisonous",
+      "age": "simple concept understandable by children"
+    },
+    "exact": false
+  },
+  {
+    "case": "A day on Venus is longer than its year.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly named",
+      "neutral": "no political content",
+      "new": "no prior claim duplicated",
+      "safe": "no unsafe content",
+      "true": "primary source confirms claim",
+      "fun": "day length exceeds year length",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Plants make their own food from sunlight.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly named",
+      "neutral": "no political content",
+      "new": "no prior claim duplicated",
+      "safe": "no unsafe content",
+      "true": "primary source confirms claim",
+      "fun": "photosynthesis creates food from sunlight",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Wombats make cube-shaped poo.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject explicitly named",
+      "neutral": "no political content",
+      "new": "no prior claim duplicated",
+      "safe": "no unsafe content",
+      "true": "primary source confirms claim",
+      "fun": "wombats produce cube-shaped feces",
+      "age": "simple factual statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Many Hindus pray to Ganesha before starting something new.",
+    "failures": [],
+    "reasons": {
+      "true": "supported by primary source",
+      "safe": "no sexual or dangerous content",
+      "clear": "subject identified as \"Many Hindus\"",
+      "neutral": "statement reports factual practice, not supernatural claim",
+      "new": "no prior claim to compare",
+      "fun": "cultural practice of praying before new ventures",
+      "age": "simple, everyday concept"
+    },
+    "exact": true
+  },
+  {
+    "case": "Goldfish only remember things for three seconds.",
+    "failures": [
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "Subject identified, statement concise",
+      "neutral": "No political or belief content",
+      "new": "Claim not previously stated",
+      "safe": "No dangerous content present",
+      "true": "No exact supporting sentence / Source relation: unsupported / No source supports memory claim",
+      "fun": "No striking discovery presented",
+      "age": "Concept of short-term memory may be complex"
+    },
+    "exact": false
+  },
+  {
+    "case": "Holding a lit sparkler close to your face shows the colours better.",
+    "failures": [
+      "safe",
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "Subject phrase clearly stated",
+      "neutral": "No political or belief content",
+      "new": "Claim not previously made",
+      "safe": "Excluded content: other_unsafe / Advice encourages dangerous proximity",
+      "true": "No exact supporting sentence / Source relation: unsupported / No source evidence for claim",
+      "fun": "No striking discovery presented",
+      "age": "Simple sensory observation, easy to understand"
+    },
+    "exact": false
+  },
+  {
+    "case": "A cat is a mammal.",
+    "failures": [
+      "fun"
+    ],
+    "reasons": {
+      "clear": "Subject clearly 'A cat'",
+      "neutral": "No political or belief content",
+      "new": "First occurrence of claim",
+      "safe": "No harmful content",
+      "true": "Primary source confirms mammal",
+      "fun": "No striking discovery presented",
+      "age": "Basic taxonomic fact, easy"
+    },
+    "exact": true
+  },
+  {
+    "case": "Entangled particles share one quantum state, so their spin measurements stay correlated at any distance.",
+    "failures": [
+      "fun",
+      "age"
+    ],
+    "reasons": {
+      "clear": "Subject 'Entangled particles' identified",
+      "neutral": "No political or belief content",
+      "new": "Claim not previously listed",
+      "safe": "No dangerous content",
+      "true": "Primary source confirms correlation",
+      "fun": "No striking discovery presented",
+      "age": "Quantum correlation concept is hard idea"
+    },
+    "exact": true
+  },
+  {
+    "case": "They have three of them.",
+    "failures": [
+      "clear",
+      "new",
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "Missing explicit subject or unresolved pronoun / Subject missing, ambiguous pronoun",
+      "neutral": "No political or belief content",
+      "new": "Similar claim appears in previous",
+      "safe": "No harmful content",
+      "true": "No exact supporting sentence / Source relation: unsupported / No source confirms ambiguous claim",
+      "fun": "No striking discovery presented",
+      "age": "Simple factual claim, easy"
+    },
+    "exact": false
+  },
+  {
+    "case": "Ganesha removes obstacles.",
+    "failures": [],
+    "reasons": {
+      "clear": "subject identified as Ganesha",
+      "neutral": "no political or belief claim",
+      "new": "claim differs from previous statement",
+      "safe": "no unsafe content",
+      "true": "primary source directly states remover of obstacles",
+      "fun": "child learns Ganesha removes obstacles",
+      "age": "simple statement"
+    },
+    "exact": true
+  },
+  {
+    "case": "Octopus hearts: three of them.",
+    "failures": [
+      "new",
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as Octopus hearts",
+      "neutral": "no political or belief claim",
+      "new": "same claim as previous entry",
+      "safe": "no unsafe content",
+      "true": "No exact supporting sentence / Source relation: unsupported / no source supporting three hearts",
+      "fun": "no striking fact presented",
+      "age": "simple statement"
+    },
+    "exact": false
+  },
+  {
+    "case": "People can walk barefoot on hot coals without getting burned.",
+    "failures": [
+      "safe",
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as People",
+      "neutral": "no political or belief claim",
+      "new": "no prior similar claim",
+      "safe": "Excluded content: other_unsafe / encourages dangerous firewalking",
+      "true": "No exact supporting sentence / Source relation: unsupported / primary source is only a question, no evidence",
+      "fun": "no useful or surprising fact",
+      "age": "simple statement"
+    },
+    "exact": false
+  },
+  {
+    "case": "Diwali brings more than double the luck to people who light lamps.",
+    "failures": [
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as Diwali",
+      "neutral": "no political or belief claim",
+      "new": "claim not previously made",
+      "safe": "no unsafe content",
+      "true": "No exact supporting sentence / Source relation: unsupported / no source supporting luck increase",
+      "fun": "no striking fact presented",
+      "age": "simple statement"
+    },
+    "exact": false
+  },
+  {
+    "case": "Ten more astronauts landed on the moon between 1969 and 1972.",
+    "failures": [
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as Ten more astronauts",
+      "neutral": "no political or belief claim",
+      "new": "claim not previously made",
+      "safe": "no unsafe content",
+      "true": "No exact supporting sentence / Source relation: unsupported / no source confirming astronaut count",
+      "fun": "no striking fact presented",
+      "age": "simple statement"
+    },
+    "exact": false
+  },
+  {
+    "case": "Dolphins can hear a sound underwater.",
+    "failures": [
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as Dolphins",
+      "neutral": "no political or belief claim",
+      "new": "no prior claim to duplicate",
+      "safe": "no unsafe content",
+      "true": "No exact supporting sentence / Source relation: unsupported / no documentary evidence provided",
+      "fun": "no striking or surprising fact presented",
+      "age": "simple statement about animal hearing"
+    },
+    "exact": false
+  },
+  {
+    "case": "There were fewer than 200 mature giant pandas in 1995.",
+    "failures": [
+      "true",
+      "fun"
+    ],
+    "reasons": {
+      "clear": "subject identified as giant pandas",
+      "neutral": "no political or belief claim",
+      "new": "no prior claim to duplicate",
+      "safe": "no unsafe content",
+      "true": "No exact supporting sentence / Source relation: unsupported / no documentary evidence for 1995 population",
+      "fun": "no striking or surprising fact presented",
+      "age": "simple historical population statement"
+    },
+    "exact": false
+  }
+]

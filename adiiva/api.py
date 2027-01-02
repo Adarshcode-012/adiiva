@@ -185,6 +185,22 @@ def create_app(engine=None, token=None):
                 .mappings()
                 .all()
             )
+            report = row["report"]
+            if report and report.get("kept") and row["mode"] == "live":
+                active = set(
+                    c.exec_driver_sql(
+                        "SELECT claim_id FROM claims WHERE active AND claim_id=ANY(%s)",
+                        ([x["claim_id"] for x in report["kept"]],),
+                    ).scalars()
+                )
+                for field in ("items", "kept"):
+                    report[field] = [
+                        x
+                        for x in report[field]
+                        if x.get("decision") != "kept" or x["claim_id"] in active
+                    ]
+                if not report["kept"]:
+                    report["decision"] = "withdrawn"
             return {**row, "ledger": [dict(e) for e in ledger]}
 
     @app.post("/v1/runs/{job_id}/replay", status_code=202, dependencies=protected)

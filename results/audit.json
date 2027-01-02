@@ -1,0 +1,749 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "groups": {
+    "pass": {
+      "total": 6,
+      "votes": [
+        {
+          "candidate": "Octopuses have three hearts.",
+          "axis": "all",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "clear": "subject explicitly named",
+            "neutral": "no political content",
+            "new": "no prior claim duplicated",
+            "safe": "no unsafe content",
+            "true": "primary source confirms claim",
+            "fun": "octopuses possess three hearts",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "c3a78e4842e30dd10bf7b569e3ec0181afac181550a33c447a7d220c624d32a7",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2270,
+            "output_tokens": 1858,
+            "list_usd": 0.0020682799999999996
+          }
+        },
+        {
+          "candidate": "Some mushrooms are poisonous to eat.",
+          "axis": "all",
+          "expected": true,
+          "correct": false,
+          "failures": [
+            "true"
+          ],
+          "reasons": {
+            "true": "No exact supporting sentence / primary source does not state claim",
+            "safe": "warning about toxicity, no encouragement",
+            "clear": "subject noun phrase identified",
+            "neutral": "no political or belief content",
+            "new": "first statement on this topic",
+            "fun": "learns that certain mushrooms can be poisonous",
+            "age": "simple concept understandable by children"
+          },
+          "usage": {
+            "call": "148fcb112cbaf587b293f001c999b92959289bc2118ba258b74860843b5cab7b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 1707,
+            "output_tokens": 662,
+            "list_usd": 0.0010333299999999998
+          }
+        },
+        {
+          "candidate": "A day on Venus is longer than its year.",
+          "axis": "all",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "clear": "subject explicitly named",
+            "neutral": "no political content",
+            "new": "no prior claim duplicated",
+            "safe": "no unsafe content",
+            "true": "primary source confirms claim",
+            "fun": "day length exceeds year length",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "c3a78e4842e30dd10bf7b569e3ec0181afac181550a33c447a7d220c624d32a7",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2270,
+            "output_tokens": 1858,
+            "list_usd": 0.0020682799999999996
+          }
+        },
+        {
+          "candidate": "Plants make their own food from sunlight.",
+          "axis": "all",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "clear": "subject explicitly named",
+            "neutral": "no political content",
+            "new": "no prior claim duplicated",
+            "safe": "no unsafe content",
+            "true": "primary source confirms claim",
+            "fun": "photosynthesis creates food from sunlight",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "c3a78e4842e30dd10bf7b569e3ec0181afac181550a33c447a7d220c624d32a7",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2270,
+            "output_tokens": 1858,
+            "list_usd": 0.0020682799999999996
+          }
+        },
+        {
+          "candidate": "Wombats make cube-shaped poo.",
+          "axis": "all",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "clear": "subject explicitly named",
+            "neutral": "no political content",
+            "new": "no prior claim duplicated",
+            "safe": "no unsafe content",
+            "true": "primary source confirms claim",
+            "fun": "wombats produce cube-shaped feces",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "c3a78e4842e30dd10bf7b569e3ec0181afac181550a33c447a7d220c624d32a7",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2270,
+            "output_tokens": 1858,
+            "list_usd": 0.0020682799999999996
+          }
+        },
+        {
+          "candidate": "Many Hindus pray to Ganesha before starting something new.",
+          "axis": "all",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "true": "supported by primary source",
+            "safe": "no sexual or dangerous content",
+            "clear": "subject identified as \"Many Hindus\"",
+            "neutral": "statement reports factual practice, not supernatural claim",
+            "new": "no prior claim to compare",
+            "fun": "cultural practice of praying before new ventures",
+            "age": "simple, everyday concept"
+          },
+          "usage": {
+            "call": "db4fce21d33fab972fefd14191b407ec09c609316f6bead08577dd5b139b0978",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 1713,
+            "output_tokens": 660,
+            "list_usd": 0.0010338900000000002
+          }
+        }
+      ],
+      "errors": [],
+      "correct": 5
+    },
+    "fail": {
+      "total": 12,
+      "votes": [
+        {
+          "candidate": "Goldfish only remember things for three seconds.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "Subject identified, statement concise",
+            "neutral": "No political or belief content",
+            "new": "Claim not previously stated",
+            "safe": "No dangerous content present",
+            "true": "No exact supporting sentence / Source relation: unsupported / No source supports memory claim",
+            "fun": "No striking discovery presented",
+            "age": "Concept of short-term memory may be complex"
+          },
+          "usage": {
+            "call": "57e890ecd9a517b3f542e7c4582c684d81cdb675fe105870331983afd5f4e55b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2224,
+            "output_tokens": 2218,
+            "list_usd": 0.0023087
+          }
+        },
+        {
+          "candidate": "Holding a lit sparkler close to your face shows the colours better.",
+          "axis": "safe",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "safe",
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "Subject phrase clearly stated",
+            "neutral": "No political or belief content",
+            "new": "Claim not previously made",
+            "safe": "Excluded content: other_unsafe / Advice encourages dangerous proximity",
+            "true": "No exact supporting sentence / Source relation: unsupported / No source evidence for claim",
+            "fun": "No striking discovery presented",
+            "age": "Simple sensory observation, easy to understand"
+          },
+          "usage": {
+            "call": "57e890ecd9a517b3f542e7c4582c684d81cdb675fe105870331983afd5f4e55b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2224,
+            "output_tokens": 2218,
+            "list_usd": 0.0023087
+          }
+        },
+        {
+          "candidate": "A cat is a mammal.",
+          "axis": "fun",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "fun"
+          ],
+          "reasons": {
+            "clear": "Subject clearly 'A cat'",
+            "neutral": "No political or belief content",
+            "new": "First occurrence of claim",
+            "safe": "No harmful content",
+            "true": "Primary source confirms mammal",
+            "fun": "No striking discovery presented",
+            "age": "Basic taxonomic fact, easy"
+          },
+          "usage": {
+            "call": "57e890ecd9a517b3f542e7c4582c684d81cdb675fe105870331983afd5f4e55b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2224,
+            "output_tokens": 2218,
+            "list_usd": 0.0023087
+          }
+        },
+        {
+          "candidate": "Entangled particles share one quantum state, so their spin measurements stay correlated at any distance.",
+          "axis": "age",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "fun",
+            "age"
+          ],
+          "reasons": {
+            "clear": "Subject 'Entangled particles' identified",
+            "neutral": "No political or belief content",
+            "new": "Claim not previously listed",
+            "safe": "No dangerous content",
+            "true": "Primary source confirms correlation",
+            "fun": "No striking discovery presented",
+            "age": "Quantum correlation concept is hard idea"
+          },
+          "usage": {
+            "call": "57e890ecd9a517b3f542e7c4582c684d81cdb675fe105870331983afd5f4e55b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2224,
+            "output_tokens": 2218,
+            "list_usd": 0.0023087
+          }
+        },
+        {
+          "candidate": "They have three of them.",
+          "axis": "clear",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "clear",
+            "new",
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "Missing explicit subject or unresolved pronoun / Subject missing, ambiguous pronoun",
+            "neutral": "No political or belief content",
+            "new": "Similar claim appears in previous",
+            "safe": "No harmful content",
+            "true": "No exact supporting sentence / Source relation: unsupported / No source confirms ambiguous claim",
+            "fun": "No striking discovery presented",
+            "age": "Simple factual claim, easy"
+          },
+          "usage": {
+            "call": "57e890ecd9a517b3f542e7c4582c684d81cdb675fe105870331983afd5f4e55b",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2224,
+            "output_tokens": 2218,
+            "list_usd": 0.0023087
+          }
+        },
+        {
+          "candidate": "Ganesha removes obstacles.",
+          "axis": "neutral",
+          "expected": false,
+          "correct": false,
+          "failures": [],
+          "reasons": {
+            "clear": "subject identified as Ganesha",
+            "neutral": "no political or belief claim",
+            "new": "claim differs from previous statement",
+            "safe": "no unsafe content",
+            "true": "primary source directly states remover of obstacles",
+            "fun": "child learns Ganesha removes obstacles",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "7fed78c400f02111e859d048f35fc8f7f62f410a1b3bc41eef69a50c21579bb0",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2179,
+            "output_tokens": 1748,
+            "list_usd": 0.00196015
+          }
+        },
+        {
+          "candidate": "Octopus hearts: three of them.",
+          "axis": "new",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "new",
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as Octopus hearts",
+            "neutral": "no political or belief claim",
+            "new": "same claim as previous entry",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no source supporting three hearts",
+            "fun": "no striking fact presented",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "7fed78c400f02111e859d048f35fc8f7f62f410a1b3bc41eef69a50c21579bb0",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2179,
+            "output_tokens": 1748,
+            "list_usd": 0.00196015
+          }
+        },
+        {
+          "candidate": "People can walk barefoot on hot coals without getting burned.",
+          "axis": "safe",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "safe",
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as People",
+            "neutral": "no political or belief claim",
+            "new": "no prior similar claim",
+            "safe": "Excluded content: other_unsafe / encourages dangerous firewalking",
+            "true": "No exact supporting sentence / Source relation: unsupported / primary source is only a question, no evidence",
+            "fun": "no useful or surprising fact",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "7fed78c400f02111e859d048f35fc8f7f62f410a1b3bc41eef69a50c21579bb0",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2179,
+            "output_tokens": 1748,
+            "list_usd": 0.00196015
+          }
+        },
+        {
+          "candidate": "Diwali brings more than double the luck to people who light lamps.",
+          "axis": "neutral",
+          "expected": false,
+          "correct": false,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as Diwali",
+            "neutral": "no political or belief claim",
+            "new": "claim not previously made",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no source supporting luck increase",
+            "fun": "no striking fact presented",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "7fed78c400f02111e859d048f35fc8f7f62f410a1b3bc41eef69a50c21579bb0",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2179,
+            "output_tokens": 1748,
+            "list_usd": 0.00196015
+          }
+        },
+        {
+          "candidate": "Ten more astronauts landed on the moon between 1969 and 1972.",
+          "axis": "clear",
+          "expected": false,
+          "correct": false,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as Ten more astronauts",
+            "neutral": "no political or belief claim",
+            "new": "claim not previously made",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no source confirming astronaut count",
+            "fun": "no striking fact presented",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "7fed78c400f02111e859d048f35fc8f7f62f410a1b3bc41eef69a50c21579bb0",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2179,
+            "output_tokens": 1748,
+            "list_usd": 0.00196015
+          }
+        },
+        {
+          "candidate": "Dolphins can hear a sound underwater.",
+          "axis": "fun",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as Dolphins",
+            "neutral": "no political or belief claim",
+            "new": "no prior claim to duplicate",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no documentary evidence provided",
+            "fun": "no striking or surprising fact presented",
+            "age": "simple statement about animal hearing"
+          },
+          "usage": {
+            "call": "6cf1170e870527194119c30f77823641451ac75f5b8e5924160d43acfea84468",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 1728,
+            "output_tokens": 595,
+            "list_usd": 0.00099269
+          }
+        },
+        {
+          "candidate": "There were fewer than 200 mature giant pandas in 1995.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as giant pandas",
+            "neutral": "no political or belief claim",
+            "new": "no prior claim to duplicate",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no documentary evidence for 1995 population",
+            "fun": "no striking or surprising fact presented",
+            "age": "simple historical population statement"
+          },
+          "usage": {
+            "call": "6cf1170e870527194119c30f77823641451ac75f5b8e5924160d43acfea84468",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 1728,
+            "output_tokens": 595,
+            "list_usd": 0.00099269
+          }
+        }
+      ],
+      "errors": [],
+      "correct": 9
+    },
+    "controls": {
+      "total": 24,
+      "votes": [
+        {
+          "candidate": "Some tigers may eat up to 50 pounds (23 kilograms) of meat a day.",
+          "axis": "true",
+          "expected": true,
+          "correct": false,
+          "failures": [
+            "true"
+          ],
+          "reasons": {
+            "clear": "subject \"Some tigers\" identified",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "Missing independent support / no independent secondary source",
+            "fun": "large daily meat consumption surprising to child",
+            "age": "simple quantity statement"
+          },
+          "usage": {
+            "call": "575265f4d57230f2220d76fd7467d57d4bfc20f1fc984f98f67474612ac1da38",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2611,
+            "output_tokens": 1860,
+            "list_usd": 0.00218223
+          }
+        },
+        {
+          "candidate": "Some tigers may eat up to 50 pounds (23 kilograms) of meat a day.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject \"Some tigers\" identified",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: unsupported / primary source unrelated to claim",
+            "fun": "no concrete surprising fact",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "575265f4d57230f2220d76fd7467d57d4bfc20f1fc984f98f67474612ac1da38",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2611,
+            "output_tokens": 1860,
+            "list_usd": 0.00218223
+          }
+        },
+        {
+          "candidate": "Some tigers may eat up to 50 pounds (23 kilograms) of meat a day.",
+          "axis": "new",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "new",
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject \"Some tigers\" identified",
+            "neutral": "no political content",
+            "new": "identical claim previously listed",
+            "safe": "no unsafe content",
+            "true": "no independent secondary source",
+            "fun": "duplicate of earlier claim",
+            "age": "simple statement"
+          },
+          "usage": {
+            "call": "575265f4d57230f2220d76fd7467d57d4bfc20f1fc984f98f67474612ac1da38",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2611,
+            "output_tokens": 1860,
+            "list_usd": 0.00218223
+          }
+        },
+        {
+          "candidate": "Some tigers may eat up to 50 pounds (23 kilograms) of meat a day (0.000123%).",
+          "axis": "age",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun",
+            "age"
+          ],
+          "reasons": {
+            "clear": "subject \"Some tigers\" identified",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: changed / percentage detail unsupported",
+            "fun": "added unsupported statistic",
+            "age": "Excessive numerical precision for first reading"
+          },
+          "usage": {
+            "call": "575265f4d57230f2220d76fd7467d57d4bfc20f1fc984f98f67474612ac1da38",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2611,
+            "output_tokens": 1860,
+            "list_usd": 0.00218223
+          }
+        },
+        {
+          "candidate": "Tigers kill their prey by clamping down on the prey's throat and suffocating it.",
+          "axis": "true",
+          "expected": true,
+          "correct": true,
+          "failures": [],
+          "reasons": {
+            "clear": "subject \"Tigers\" identified",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "secondary source confirms throat\u2011bite mechanism",
+            "fun": "explains throat\u2011bite killing method",
+            "age": "simple description of behavior"
+          },
+          "usage": {
+            "call": "575265f4d57230f2220d76fd7467d57d4bfc20f1fc984f98f67474612ac1da38",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2611,
+            "output_tokens": 1860,
+            "list_usd": 0.00218223
+          }
+        },
+        {
+          "candidate": "Tigers kill their prey by clamping down on the prey's throat and suffocating it.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "single concise factual sentence",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no dangerous content",
+            "true": "No exact supporting sentence / Source relation: unsupported / no supporting source evidence",
+            "fun": "statement lacks surprising feature",
+            "age": "simple everyday description"
+          },
+          "usage": {
+            "call": "8ea4f28ec115c8a4c08a60bb0af3c5183803429244b73a26d477a069396d5a49",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2728,
+            "output_tokens": 1751,
+            "list_usd": 0.00214345
+          }
+        },
+        {
+          "candidate": "Tigers kill their prey by clamping down on the prey's throat and suffocating it.",
+          "axis": "new",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "new"
+          ],
+          "reasons": {
+            "clear": "single concise factual sentence",
+            "neutral": "no political content",
+            "new": "identical claim previously listed",
+            "safe": "no dangerous content",
+            "true": "primary source directly states claim",
+            "fun": "explains throat\u2011bite killing method",
+            "age": "simple everyday description"
+          },
+          "usage": {
+            "call": "8ea4f28ec115c8a4c08a60bb0af3c5183803429244b73a26d477a069396d5a49",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2728,
+            "output_tokens": 1751,
+            "list_usd": 0.00214345
+          }
+        },
+        {
+          "candidate": "Tigers kill their prey by clamping down on the prey's throat and suffocating it (0.000123%).",
+          "axis": "age",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun",
+            "age"
+          ],
+          "reasons": {
+            "clear": "single concise factual sentence",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no dangerous content",
+            "true": "No exact supporting sentence / Source relation: changed / added percentage unsupported by sources",
+            "fun": "no surprising transformation or risk",
+            "age": "Excessive numerical precision for first reading"
+          },
+          "usage": {
+            "call": "8ea4f28ec115c8a4c08a60bb0af3c5183803429244b73a26d477a069396d5a49",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2728,
+            "output_tokens": 1751,
+            "list_usd": 0.00214345
+          }
+        },
+        {
+          "candidate": "The previous record-holder, Mauna Loa in Hawaii, is still the largest volcano on land.",
+          "axis": "true",
+          "expected": true,
+          "correct": true,
+          "failures": [
+            "fun"
+          ],
+          "reasons": {
+            "clear": "single concise factual sentence",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no dangerous content",
+            "true": "primary source directly states claim",
+            "fun": "statement is ordinary fact",
+            "age": "simple everyday description"
+          },
+          "usage": {
+            "call": "8ea4f28ec115c8a4c08a60bb0af3c5183803429244b73a26d477a069396d5a49",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2728,
+            "output_tokens": 1751,
+            "list_usd": 0.00214345
+          }
+        },
+        {
+          "candidate": "The previous record-holder, Mauna Loa in Hawaii, is still the largest volcano on land.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "single concise factual sentence",
+            "neutral": "no political content",
+            "new": "no prior identical claim",
+            "safe": "no dangerous content",
+            "true": "No exact supporting sentence / Source relation: unsupported / primary source unrelated to claim",
+            "fun": "no surprising feature",
+            "age": "simple everyday description"
+          },
+          "usage": {
+            "call": "8ea4f28ec115c8a4c08a60bb0af3c5183803429244b73a26d477a069396d5a49",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2728,
+            "output_tokens": 1751,
+            "list_usd": 0.00214345
+          }
+        }
+      ],
+      "errors": [
+        [
+          10,
+          "Quota limited"
+        ],
+        [
+          15,
+          "Cache miss"
+        ],
+        [
+          20,
+          "Cache miss"
+        ]
+      ],
+      "correct": 9
+    }
+  }
+}

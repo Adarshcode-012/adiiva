@@ -136,6 +136,8 @@ def request(model, instruction, rows, *, evaluation=False, repair=False):
             if cached:
                 data = json.loads(cached[0])
                 break
+            if os.getenv("ADIIVA_CACHE_ONLY") == "1":
+                raise RuntimeError("Cache miss")
             start = time.monotonic()
             try:
                 reply = httpx.post(
@@ -163,6 +165,8 @@ def request(model, instruction, rows, *, evaluation=False, repair=False):
             )
             db.commit()
             if status == 429:
+                if os.getenv("ADIIVA_STOP_ON_LIMIT") == "1":
+                    raise RuntimeError("Quota limited")
                 delay = max(1, float(data["retry"] or 65))
                 print("Groq rate limit. Waiting", delay, "seconds", flush=True)
                 time.sleep(delay + 1)

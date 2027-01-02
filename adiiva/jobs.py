@@ -47,6 +47,15 @@ def enqueue(conn, request_id, topic, mode, parent=None):
             AND status IN ('queued','running')""",
         (topic, mode),
     ).scalar()
+    if not job and mode == "live":
+        job = sql(
+            """SELECT j.id FROM jobs j WHERE lower(trim(j.input))=lower(trim(%s))
+            AND j.mode='live' AND j.status='complete' AND EXISTS (
+                SELECT FROM jsonb_array_elements(j.report->'kept') item
+                JOIN claims c ON c.claim_id=(item->>'claim_id')::bigint WHERE c.active
+            ) ORDER BY j.created_at DESC LIMIT 1""",
+            (topic,),
+        ).scalar()
     if not job:
         if not os.getenv("ADIIVA_PRIVATE_GENERATION") == "1" and sql(
             "SELECT count(*) FROM jobs WHERE created_at>now()-interval '1 minute'"
