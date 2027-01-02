@@ -1,0 +1,113 @@
+[
+  {
+    "profile": "A",
+    "topic": "Octopuses",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 85.78,
+    "status": "ok",
+    "facts": [
+      {
+        "claim_id": 64,
+        "sentence": "Octopus lenses can move, letting them focus on nearby objects."
+      },
+      {
+        "claim_id": 65,
+        "sentence": "The mimic octopus can move its arms to copy other sea creatures."
+      },
+      {
+        "claim_id": 66,
+        "sentence": "A baby octopus would barely survive in a small tank."
+      },
+      {
+        "claim_id": 67,
+        "sentence": "There are about 300 octopus species, more than 100 in the Octopus genus."
+      },
+      {
+        "claim_id": 68,
+        "sentence": "A scar on an octopus arm can identify that individual."
+      }
+    ],
+    "choices": []
+  },
+  {
+    "profile": "A",
+    "topic": "Octopus",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 55.88,
+    "status": "empty",
+    "facts": [],
+    "choices": []
+  },
+  {
+    "profile": "A",
+    "topic": "Mercury",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 96.75,
+    "status": "ambiguous",
+    "facts": [],
+    "choices": [
+      "Mercury (planet)",
+      "Mercury (element)"
+    ]
+  },
+  {
+    "profile": "B",
+    "topic": "Octupus",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 83.48,
+    "status": "ok",
+    "facts": [
+      {
+        "claim_id": 64,
+        "sentence": "Octopus lenses can move, letting them focus on nearby objects."
+      },
+      {
+        "claim_id": 65,
+        "sentence": "The mimic octopus can move its arms to copy other sea creatures."
+      },
+      {
+        "claim_id": 66,
+        "sentence": "A baby octopus would barely survive in a small tank."
+      },
+      {
+        "claim_id": 67,
+        "sentence": "There are about 300 octopus species, more than 100 in the Octopus genus."
+      },
+      {
+        "claim_id": 68,
+        "sentence": "A scar on an octopus arm can identify that individual."
+      }
+    ],
+    "choices": []
+  },
+  {
+    "profile": "B",
+    "topic": "Moon",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 62.47,
+    "status": "empty",
+    "facts": [],
+    "choices": []
+  },
+  {
+    "profile": "B",
+    "topic": "Mercury (planet)",
+    "band": "9-12",
+    "safety": "standard",
+    "http": 200,
+    "ms": 58.91,
+    "status": "empty",
+    "facts": [],
+    "choices": []
+  }
+]

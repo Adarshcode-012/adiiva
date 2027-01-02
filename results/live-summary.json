@@ -1,0 +1,51 @@
+{
+  "jobs": [
+    {
+      "topic": "Octopus",
+      "status": "complete",
+      "attempts": 1,
+      "error": null,
+      "candidates": 16,
+      "kept": 5,
+      "rejected": 11
+    },
+    {
+      "topic": "Moon",
+      "status": "running",
+      "attempts": 1,
+      "error": null,
+      "candidates": 0,
+      "kept": 0,
+      "rejected": 0
+    },
+    {
+      "topic": "Mercury (planet)",
+      "status": "queued",
+      "attempts": 0,
+      "error": null,
+      "candidates": 0,
+      "kept": 0,
+      "rejected": 0
+    }
+  ],
+  "rows": 16,
+  "kept": 5,
+  "unique_calls": 6,
+  "local_calls": {
+    "all-MiniLM-L6-v2": 7
+  },
+  "stages": {
+    "openai/gpt-oss-120b": {
+      "input_tokens": 10330,
+      "output_tokens": 6192,
+      "list_usd": 0.00780522
+    },
+    "openai/gpt-oss-20b": {
+      "input_tokens": 1796,
+      "output_tokens": 414,
+      "list_usd": 0.00045436
+    }
+  },
+  "recorded_list_usd": 0.008259579999999999,
+  "list_usd_per_1000_kept": 1.651916
+}
