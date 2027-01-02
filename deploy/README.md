@@ -1,0 +1,27 @@
+# Single-host deployment
+
+Status is unverified. No public endpoint is configured. Do not start resources on a paid plan.
+
+1. In AWS open Billing and Cost Management → Free Tier and Credits. Confirm the free plan, usable credit balance and expiry. Under Budgets → Create budget → Use a template → Zero spend budget, enter the notification email and create the budget. Check the subscription. An alert is not a spending cap.
+2. [Mumbai pricing snapshot](../results/aws-prices.txt) and [scenario](../results/submission.json) give $21.83 before credits per 730 hours for one Linux t3.small, a 20 GiB gp3 disk and one public IPv4. $100 covers about 4.58 months only if fully available and valid. Transfers, snapshots and excess CPU usage are excluded. Select Standard CPU credits. Check for existing resources first.
+3. In ap-south-1 open EC2 → Instances. Reuse the existing machine after checking its OS, data and current charges. If resizing is safe, stop the instance, choose Actions → Instance settings → Change instance type → t3.small and start it. Record its current public IPv4. Keep inbound web ports 80 and 443. Allow SSH temporarily only from your own public IPv4 /32. Keep PostgreSQL private. Verify the host fingerprint against EC2 system logs.
+4. On Ubuntu with Docker Engine and the Compose plugin installed per [Docker's instructions](https://docs.docker.com/engine/install/ubuntu/), run the following in the SSH session. Enter the Groq Free credential at the hidden prompt only. The script prepares swap and private secrets, starts Compose and tries Caddy HTTPS. For Amazon Linux use the matching OS installation instructions and ec2-user login.
+
+```sh
+sudo docker compose version
+git clone https://github.com/Adarshcode-012/adiiva.git
+cd adiiva
+read -rp 'Current public IPv4: ' ip
+bash deploy/start.sh "$ip"
+```
+
+5. From Windows PowerShell, copy only the demo invitation into the clipboard over SSH, substituting the verified host and user. Deliver it privately to reviewers, clear the clipboard and remove SSH ingress. Never share the administrator credential or the environment file.
+
+```powershell
+$ip = Read-Host "EC2 public IPv4"
+ssh -i "$HOME\Downloads\adiiva-key.pem" "ubuntu@$ip" "cd adiiva && sed -n 's/^DEMO_TOKEN=//p' .env" | Set-Clipboard
+```
+
+Use Reviewer on the HTTPS site to submit a topic and Reader to fetch results. A new catalogue starts empty. If TLS fails, HTTP is for anonymous reads only. Never send an invitation over HTTP. Reboot and verify the health endpoint, worker status and retained data. From a separate network run `python -m scripts.site_check https://PUBLIC-IP.sslip.io` with the actual address. The smoke probe cannot establish peak performance.
+
+The edge blocks administrative operations. Generation requires an invitation and a signed reader. Limits apply per signed profile in one process. Profile creation has an additional network limit. Sessions can be replaced and process counters reset on reboot. Rotate a leaked invitation and use persistent per-invitation limits before wider access.
