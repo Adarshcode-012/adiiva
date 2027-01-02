@@ -1,5 +1,9 @@
 # Single-host deployment
 
+[Public reader](https://13.201.4.79.sslip.io) · [Service health](https://13.201.4.79.sslip.io/health)
+
+The initial build raced to publish the API and migration images under one tag. Separate image tags fixed the conflict. Compose started the database, migration, API, worker and Caddy. The health endpoint returned ready over HTTPS from outside EC2. The certificate took two retries to become available.
+
 The Mumbai instance runs Ubuntu on t3.small with Standard CPU credits. AWS Budgets accepted a Zero spend budget. Check the notification subscription separately. The web ports are public and SSH is restricted to a single IPv4. No database port is open on the security group.
 
 This deployment uses the instance's automatically assigned public address. A stop and start can change it. If that happens, verify the new address and host key, repeat the startup command and update the published URL. Do not start resources on a paid plan.
