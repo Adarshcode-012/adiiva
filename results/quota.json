@@ -1,0 +1,60 @@
+{
+  "openai/gpt-oss-20b": {
+    "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "28",
+      "x-ratelimit-remaining-tokens": "7927",
+      "x-ratelimit-reset-requests": "17h16m48s",
+      "x-ratelimit-reset-tokens": "547ms"
+    },
+    "mean_last_12": 2706.0,
+    "estimates_before_cache": {
+      "gate": {
+        "calls": 0,
+        "tokens": 0.0
+      },
+      "unseen": {
+        "calls": 0,
+        "tokens": 0.0
+      },
+      "ten_topics": {
+        "calls": 20,
+        "tokens": 54120.0
+      },
+      "comparison": {
+        "calls": 32,
+        "tokens": 86592.0
+      }
+    }
+  },
+  "openai/gpt-oss-120b": {
+    "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-requests": "35",
+      "x-ratelimit-remaining-tokens": "7927",
+      "x-ratelimit-reset-requests": "15h36m0s",
+      "x-ratelimit-reset-tokens": "547ms"
+    },
+    "mean_last_12": 4048.0,
+    "estimates_before_cache": {
+      "gate": {
+        "calls": 5,
+        "tokens": 20240.0
+      },
+      "unseen": {
+        "calls": 5,
+        "tokens": 20240.0
+      },
+      "ten_topics": {
+        "calls": 40,
+        "tokens": 161920.0
+      },
+      "comparison": {
+        "calls": 0,
+        "tokens": 0.0
+      }
+    }
+  }
+}
