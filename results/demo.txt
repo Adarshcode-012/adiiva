@@ -1,3 +1,2 @@
-  Duration: 00:00:56.00, start: 0.000000, bitrate: 122 kb/s
-frame=  678 fps=0.0 q=-0.0 size=N/A time=00:00:33.90 bitrate=N/A speed=66.6x elapsed=0:00:00.50
-frame= 1120 fps=0.0 q=-0.0 Lsize=N/A time=00:00:56.00 bitrate=N/A speed=67.8x elapsed=0:00:00.82
+Duration: 00:01:21.00, start: 0.000000, bitrate: 57 kb/s
+frame= 1620 fps=1260 q=-0.0 Lsize=N/A time=00:01:21.00 bitrate=N/A speed=  63x elapsed=0:00:01.28
