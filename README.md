@@ -12,6 +12,13 @@ Anyone with the link can use Reader. Choose Ages 9–12 and Standard safety for 
 
 Reviewer requires a separate invitation sent privately. Enter it only on the HTTPS site. Select Live sources, type a topic and choose Generate and verify. Free-tier delays can exceed the page timeout. Resubmit the same name to retrieve its pending or published run. A rate limit can delay a pending job even while catalogue reads work. [Public access checks](results/public-check.txt) cover the reader, health, static assets and restricted routes.
 
+## What doesn't work
+
+- Apollo 11, Wright brothers and Lake Baikal were submitted but had no active tiles at the latest public check. Their final worker decisions are unconfirmed. The JSONL below is the earlier Octopus-only snapshot. The [tile check](results/tiles.json) covers the newer inventory including Moon and Mercury (planet), both generated live without an archive import.
+- Reader searches never generate unknown topics. The [topic list](https://adiiva.13.201.4.79.sslip.io/v1/topics) shows published inventory. Tiles reflect the selected age and safety filters. A reader can exhaust a tile through another search because categories and individual topics share facts. See [fresh-reader results](results/tiles.json).
+- Replay and withdrawal require server access. Generation needs a private Reviewer invitation. Groq rate limits can leave jobs waiting after the page times out.
+- The free plan cannot demonstrate 100,000 facts a day. The hosted quality gate and list-price target remain unmet. The [evaluation](results/evaluation.md) separates earlier experiments from the live sample.
+
 ## Live measurements
 
 The current sample includes 16 candidates and 5 kept. The list-price floor is $1.652 per 1,000 kept. The budget target is $0.50. Only completed worker records enter this calculation. It excludes unpriced infrastructure and unreported retries.
