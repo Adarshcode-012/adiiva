@@ -1,0 +1,7 @@
+/ 200
+/health 200
+/static/library.js 200
+/.env 404
+/v1/admin/prune-receipts 404
+/v1/runs/test/replay 404
+/v1/generations 401

@@ -2,9 +2,15 @@
 
 ADIIVA turns public passages into short facts for children and serves each reader a ranked catalogue with delivery history.
 
-**Deployment pending.** No verified public URL. [EC2 setup](deploy/README.md) · [Local demo](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
+**[Open ADIIVA](https://13.201.4.79.sslip.io)** · [Health](https://13.201.4.79.sslip.io/health) · [EC2 setup](deploy/README.md) · [Local demo](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
 
 **Review the evidence** in the [evaluation, benchmark and limitations](results/evaluation.md), [old ten-topic sample (article-v1)](results/samples.jsonl), [hosted decisions](results/hosted.jsonl) and [production gate](results/audit.json). The hosted gate fails and the measured cost exceeds the brief. The prototype needs supervised evaluation. Historical results under results/ describe earlier builds.
+
+## Try the public demo
+
+Anyone with the link can use Reader. Choose Ages 9–12 and Standard safety for the widest selection. A new search excludes delivered claims. Switch reader profiles for a separate history. Search Mercury to choose a meaning. An empty topic does not trigger model calls.
+
+Reviewer requires a separate invitation sent privately. Enter it only on the HTTPS site. Select Live sources, type a topic and choose Generate and verify. Free-tier delays can exceed the page timeout. Resubmit the same name to retrieve its pending or published run. The first three requests were queued while the provider was rate-limiting generation. [Public access checks](results/public-check.txt) cover the reader, health, static assets and restricted routes.
 
 ## Tools and assistance
 
