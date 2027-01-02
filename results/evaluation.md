@@ -14,7 +14,7 @@ The separate unseen test produced **14 correct axis decisions from 15 completed 
 
 ## Sample and evaluation
 
-- [Ten-topic JSONL](samples.jsonl) is the earlier article-v1 extractive run. The export has 150 candidates, 14 kept, 135 rejected and one held. Compute cost is unknown. It does not validate the hosted pipeline.
+- **[Old ten-topic sample](samples.jsonl)** comes from the retired article-v1 extractive pipeline. The current Groq pipeline did not generate these rows. The export has 150 candidates, 14 kept, 135 rejected and one held. Compute cost is unknown. It does not validate the hosted pipeline.
 - [Hosted decisions](hosted.jsonl) and [comparison decisions](comparison.jsonl) are prior, matched runs on Octopus, Moon and both meanings of Mercury. They predate the latest discovery and prompt changes. The current ten-topic hosted run could not fit the remaining free quota. See [pre-run quota snapshot](quota.json).
 - [Recomputed metrics](submission.json) come from `python -m scripts.submission` using the archived output, private response cache and worker reports. To inspect without those inputs, match JSONL rows on topic and text and sum unique usage call IDs by stage. Call times require the original SQLite ledger. Never sum repeated batch totals per candidate.
 

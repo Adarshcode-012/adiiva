@@ -4,7 +4,7 @@ ADIIVA turns public passages into short facts for children and serves each reade
 
 **Deployment pending.** No verified public URL. [EC2 setup](deploy/README.md) · [Local demo](docs/demo.mp4) · [Video script](docs/video.md) · [Design PDF](docs/design.pdf)
 
-**Review the evidence** in the [evaluation, benchmark and limitations](results/evaluation.md), [ten-topic baseline](results/samples.jsonl), [hosted decisions](results/hosted.jsonl) and [production gate](results/audit.json). The hosted gate fails and the measured cost exceeds the brief. The prototype needs supervised evaluation. Historical results under results/ describe earlier builds.
+**Review the evidence** in the [evaluation, benchmark and limitations](results/evaluation.md), [old ten-topic sample (article-v1)](results/samples.jsonl), [hosted decisions](results/hosted.jsonl) and [production gate](results/audit.json). The hosted gate fails and the measured cost exceeds the brief. The prototype needs supervised evaluation. Historical results under results/ describe earlier builds.
 
 ## Tools and assistance
 
