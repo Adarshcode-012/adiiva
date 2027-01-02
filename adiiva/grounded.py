@@ -7,6 +7,12 @@ import time
 from . import articles, gates, hosted, policy, publishers
 from .publishers import retrieve, terms
 
+POOL = 15
+
+
+def rank(interest, corroborated):
+    return (interest + int(corroborated)) / 4
+
 
 def collect(topic):
     return publishers.enrich(articles.collect(topic))
@@ -31,10 +37,7 @@ def packet(doc, proposal):
     }
 
 
-def generate(doc, judge_model=hosted.JUDGE):
-    from .pipeline import VERSION, encode
-
-    start = time.monotonic()
+def propose(doc):
     rows = [p for p in doc["sentences"] if 25 <= len(p["quote"]) <= 280]
 
     def priority(p):
@@ -49,44 +52,74 @@ def generate(doc, judge_model=hosted.JUDGE):
             articles.focus(p["quote"], doc["title"]),
         )
 
-    selected = sorted(rows, key=priority, reverse=True)[:10]
-    selected = [{**p, "related": retrieve(doc, p["quote"])[:2]} for p in selected]
-    proposals = hosted.write(doc["title"], selected) if selected else []
+    ordered = sorted(rows, key=priority, reverse=True)
+    proposals = []
+    seen = set()
+    for start in range(0, len(ordered), 8):
+        selected = [
+            {**p, "related": retrieve(doc, p["quote"])[:2]} for p in ordered[start : start + 8]
+        ]
+        batch = hosted.write(doc["title"], selected)
+        for proposal in batch:
+            key = articles.normalize(proposal["text"])
+            if key not in seen:
+                seen.add(key)
+                proposals.append({**proposal, "batch_size": len(batch)})
+        if len(proposals) >= POOL:
+            break
+    return proposals
+
+
+def generate(doc, judge_model=hosted.JUDGE, previous=()):
+    from .pipeline import VERSION, encode
+
+    start = time.monotonic()
+    proposals = propose(doc)
     packets = [packet(doc, p) for p in proposals]
     items = []
-    for p, row, v in zip(proposals, packets, hosted.judge(packets, judge_model), strict=True):
-        text = p["text"]
-        meta = {k: doc[k] for k in ("revision", "sha256", "url", "license", "publisher")}
-        proof = {
-            **p["evidence"],
-            **meta,
-            "support": v["support"],
-            "independent": v["independent"],
-            "secondary_url": doc.get("origins", {}).get(v["independent"], doc.get("publisher_url")),
-        }
-        canonical = " ".join(re.findall(r"\w+", articles.normalize(text)))
-        age, risk = policy.audience(text)
-        item = {
-            "text": text,
-            "claim": {"subject": doc["title"], "predicate": canonical},
-            "signature": hashlib.sha256(canonical.encode()).hexdigest(),
-            "evidence": proof,
-            "reasons": v["reasons"],
-            "age_band": age,
-            "risk": risk,
-            "score": float(bool(v["independent"])) + 1 - len(text) / 200,
-            "usage": {"writer": p["usage"], "judge": v["usage"]},
-            "metrics": {"surprising": v["surprising"]},
-            "cost": {
-                "provider_usd": 0,
-                "list_usd": p["usage"]["list_usd"] / len(proposals)
-                + v["usage"]["list_usd"] / v["batch_size"],
-            },
-        }
-        gates.record(item, {k: v["reasons"][k] for k in v["failures"]})
-        if not item["first_failure"]:
-            item["embedding"] = encode(text).tolist()
-        items.append(item)
+    prior = list(previous)
+    for offset in range(0, len(packets), 5):
+        group = packets[offset : offset + 5]
+        for packet_row in group:
+            packet_row["previous"] = prior.copy()
+        for p, v in zip(
+            proposals[offset : offset + 5], hosted.judge(group, judge_model), strict=True
+        ):
+            text = p["text"]
+            meta = {k: doc[k] for k in ("revision", "sha256", "url", "license", "publisher")}
+            proof = {
+                **p["evidence"],
+                **meta,
+                "support": v["support"],
+                "independent": v["independent"],
+                "secondary_url": doc.get("origins", {}).get(
+                    v["independent"], doc.get("publisher_url")
+                ),
+            }
+            canonical = " ".join(re.findall(r"\w+", articles.normalize(text)))
+            age, risk = policy.audience(text)
+            item = {
+                "text": text,
+                "claim": {"subject": doc["title"], "predicate": canonical},
+                "signature": hashlib.sha256(canonical.encode()).hexdigest(),
+                "evidence": proof,
+                "reasons": v["reasons"],
+                "age_band": age,
+                "risk": risk,
+                "score": rank(v["interest"], bool(v["independent"])),
+                "usage": {"writer": p["usage"], "judge": v["usage"]},
+                "metrics": {"interest": v["interest"], "surprising": v["surprising"]},
+                "cost": {
+                    "provider_usd": 0,
+                    "list_usd": p["usage"]["list_usd"] / p["batch_size"]
+                    + v["usage"]["list_usd"] / v["batch_size"],
+                },
+            }
+            gates.record(item, {k: v["reasons"][k] for k in v["failures"]})
+            if not item["first_failure"]:
+                prior.append(text)
+                item["embedding"] = encode(text).tolist()
+            items.append(item)
     items.sort(key=lambda x: -x["score"])
     return {
         "version": VERSION,

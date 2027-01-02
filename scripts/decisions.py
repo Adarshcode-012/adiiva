@@ -55,10 +55,20 @@ if __name__ == "__main__":
             previous.append(r["sentence"])
         votes = []
         if name == "decision_cases":
-            from scripts.assignment import examples, require_pass
+            from scripts.assignment import examples, negatives, require_failures, require_pass
 
             votes = list(judge(examples()))
             require_pass([v["failures"] for v in votes])
-        votes.extend(judge(requests[len(votes) :], evaluation=True))
+            bad = list(judge(examples(True)))
+            require_failures([r["expected"] for r in negatives()], [v["failures"] for v in bad])
+            by_text = {r["sentence"]: v for r, v in zip(negatives(), bad, strict=True)}
+            other = [i for i in range(6, len(rows)) if rows[i]["sentence"] not in by_text]
+            extra = iter(judge([requests[i] for i in other], evaluation=True))
+            for row in rows[6:]:
+                votes.append(
+                    by_text[row["sentence"]] if row["sentence"] in by_text else next(extra)
+                )
+        else:
+            votes.extend(judge(requests, evaluation=True))
         Path(".local", name + "-votes.json").write_text(json.dumps(votes))
         score(rows, [v["failures"] for v in votes])

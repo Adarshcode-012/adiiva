@@ -166,19 +166,6 @@ def discover(client, title):
             links[href] = len(terms(title) & terms(href + " " + a.get_text())) + int(
                 "facts" in href
             )
-    for link in (
-        "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
-        "https://science.nasa.gov/moon/facts/",
-        "https://science.nasa.gov/mercury/facts/",
-    ):
-        if not terms(title):
-            continue
-        if terms(title) <= terms(link) or (
-            len(terms(title)) > 1
-            and terms(title.split(" (")[0]) <= terms(link)
-            and any(allowed(u) and urlsplit(u).netloc == urlsplit(link).netloc for u in links)
-        ):
-            links[link] = 5
     counts = {}
     chosen = []
     for url in sorted(links, key=links.get, reverse=True):

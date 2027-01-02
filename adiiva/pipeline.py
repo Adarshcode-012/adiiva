@@ -201,7 +201,18 @@ def run(engine, job):
         if match.choices:
             return {**policy.abstain(), "choices": match.choices}
         doc = grounded.collect(raw)
-    report = grounded.generate(doc)
+    if job["mode"] == "replay":
+        previous = prior.get("previous", [])
+    else:
+        with engine.connect() as c:
+            previous = list(
+                c.exec_driver_sql(
+                    "SELECT sentence FROM claims WHERE subject_key=%s ORDER BY claim_id",
+                    (normalize(doc["title"]),),
+                ).scalars()
+            )
+    report = grounded.generate(doc, previous=previous)
+    report["previous"] = previous
     if job["mode"] == "replay":
         report["source_requests"] = 0
     return report

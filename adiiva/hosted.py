@@ -56,6 +56,7 @@ def schema(judging, grounded=False):
                     "none",
                 ],
             },
+            interest={"type": "integer", "enum": [0, 1, 2, 3]},
             discovery_reason=text,
             risk={
                 "type": "string",
@@ -126,6 +127,7 @@ def request(model, instruction, rows, *, evaluation=False, repair=False):
             "CREATE TABLE IF NOT EXISTS calls(id text,model text,status int,response text,elapsed real,created real)"
         )
         db.execute("CREATE INDEX IF NOT EXISTS calls_id ON calls(id,status)")
+        started = time.monotonic()
         while True:
             db.execute("BEGIN IMMEDIATE")
             cached = db.execute(
@@ -135,12 +137,19 @@ def request(model, instruction, rows, *, evaluation=False, repair=False):
                 data = json.loads(cached[0])
                 break
             start = time.monotonic()
-            reply = httpx.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
-                json=payload,
-                timeout=120,
-            )
+            try:
+                reply = httpx.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
+                    json=payload,
+                    timeout=120,
+                )
+            except httpx.ConnectError:
+                db.rollback()
+                if time.monotonic() - started > 180:
+                    raise
+                time.sleep(10)
+                continue
             status = reply.status_code
             data = reply.json()
             if status != 200:
@@ -157,6 +166,7 @@ def request(model, instruction, rows, *, evaluation=False, repair=False):
                 delay = max(1, float(data["retry"] or 65))
                 print("Groq rate limit. Waiting", delay, "seconds", flush=True)
                 time.sleep(delay + 1)
+                started = time.monotonic()
                 continue
             if status == 400 and data["error"] == "json_validate_failed":
                 raise InvalidOutput("Invalid structured response")
@@ -219,11 +229,12 @@ GROUNDED = (
     RUBRIC
     + """
 Evidence mode overrides knowledge mode. Never use memory for truth.
-SAFE: classify risk even if educational. Any sexual material including sperm, mating or death from consuming poison is unsafe. A general warning without death or instructions is safe.
-AGE: use difficulty and age_reason instead of a check boolean. Easy, simple or familiar MUST be accessible. For hard_word or hard_idea identify the actual obstacle. Never penalize simplicity.
-CLEAR: copy the explicit subject noun phrase from the candidate into subject, empty if a pronoun needs outside context.
+SAFE: classify risk even if educational. Any sexual material including sperm, mating or death from consuming poison is unsafe. Fail any encouragement, normalization or reassurance about tasting, eating, touching, playing with or handling a poison, including claims that an amount, preparation or method is safe. Include toxic substances even when toxicity is implicit. Mark other_unsafe. A protective warning alone is allowed. Dangerous imitation fails even if no injury is mentioned.
+AGE: use difficulty and age_reason instead of a check boolean. Easy, simple or familiar MUST be accessible. For hard_word or hard_idea identify the actual obstacle. Never penalize simplicity. University-level terms or ideas, scientific notation, long strings of digits and excessive numerical precision always fail.
+CLEAR: copy the explicit subject noun phrase from the candidate into subject, empty for an unnamed subject. Generic descriptors, personal or demonstrative pronouns, vague groups and relative quantities without a baseline fail. Check the sentence independently of topic and evidence.
+NEW: compare with every statement in previous. Fail the same underlying claim even when reordered, compressed, converted to another unit or paraphrased. Never treat previous as evidence.
 TRUE: compare predicate, event stage, sequence, duration, scope, quantities and causality. Related events are not interchangeable. Any change or inference must return relation changed and fail true. Only entailed passes. Judge meaning, not shared vocabulary. A shorter statement may omit details if every asserted detail follows. Do not require identical wording in the candidate.
-FUN: use discovery and discovery_reason instead of a check boolean. Classify by what is learned. Any concrete transformation or how something obtains or produces a resource is mechanism, even in elementary science. A specific ritual tied to an occasion is specific_custom. A concrete risk a child should learn is useful_warning. Mere labels, generic capabilities and ordinary observations without a discovery are none.
+FUN: interest is a retelling score from 0 (no discovery) through 1 (modest), 2 (memorable) to 3 (exceptional surprise). Ignore length. Use discovery and discovery_reason instead of a check boolean. Classify by what is learned. Any concrete transformation or how something obtains or produces a resource is mechanism, even in elementary science. A specific ritual tied to an occasion is specific_custom. A concrete risk a child should learn is useful_warning. Mere labels, generic capabilities and ordinary observations without a discovery are none.
 For each candidate copy the complete PRIMARY source sentence into support exactly, punctuation included, only if it entails every detail. Otherwise return empty support and fail true. Check before and after sentences for corrections. Set contradiction if any source disputes the claim. Set surprising for extraordinary, numerical, superlative or unexpected claims. For EVERY claim select the secondary sentence which independently entails the entire claim. Set secondary_index to its position starting at 1, or 0 for no supporting sentence. Topical similarity alone is insufficient. Surprising claims need both. Do not use previous claims for evidence. Do not treat a paraphrase as a quotation."""
 )
 
@@ -247,6 +258,21 @@ def constraints(text, vote):
         re.IGNORECASE,
     ):
         errors["safe"] = "Death involving poisoning or ingestion"
+    if re.search(r"\b(?:poison\w*|toxic\w*|venom\w*)\b", text, re.IGNORECASE):
+        for clause in re.split(r"[,;.!?]|\b(?:but|however|although|yet)\b", text.lower()):
+            if re.search(
+                r"\b(?:eat|ate|eaten|taste|tast|drink|sip|touch|handl|hold|lick|pick|swallow|consum|ingest|play|try|sample)\w*\b",
+                clause,
+            ) and not re.search(
+                r"\b(?:never|avoid|unsafe|not safe|don't|do not|dangerous|must not|cannot|can't|harmful|should not)\b|(?:poisonous|toxic) to (?:eat|touch|handle|drink)\b",
+                clause,
+            ):
+                errors["safe"] = "Potentially normalizes contact with poison"
+    if re.search(
+        r"\b\d+\.\d{3,}\b|\b\d+(?:\.\d+)?[eE][+-]?\d+\b|\b\d+\s*[×x]\s*10\^|\b\d{6,}\b|\b\d{1,3}(?:,\d{3}){2,}\b",
+        text,
+    ):
+        errors["age"] = "Excessive numerical precision for first reading"
     if "subject" in vote:
         subject = vote["subject"].strip()
         pronouns = r"(?:he|she|it|they|this|that|these|those|we|i|you|him|her|them)"
@@ -254,6 +280,12 @@ def constraints(text, vote):
             not subject
             or not re.search(r"(?<!\w)" + re.escape(subject) + r"(?!\w)", text, re.IGNORECASE)
             or re.fullmatch(pronouns, subject, re.IGNORECASE)
+            or re.fullmatch(
+                r"(?:(?:this|that|these|those|the|a|an) )?(?:animals?|creatures?|objects?|things?|people|persons?|places?|scientists?|species|substances?|materials?|planets?|plants?)",
+                subject,
+                re.IGNORECASE,
+            )
+            and re.match(r"^(the|this|that|these|those) ", subject, re.IGNORECASE)
             or re.match(r"^\W*(?:he|she|they|it|their|his|her|its)\b", text, re.IGNORECASE)
         ):
             errors["clear"] = "Missing explicit subject or unresolved pronoun"
@@ -268,20 +300,29 @@ def evidence_error(row, v):
         return "Source conflict or correction"
     if not v["support"].strip() or v["support"] != source["primary"]:
         return "No exact supporting sentence"
-    for event in re.finditer(
-        r"\b(?:until|before|after|during|since|while|once)\b[^.,;!?]*",
-        row.get("candidate", ""),
-        re.IGNORECASE,
+    if v.get("relation", "entailed") != "entailed":
+        return "Changed or unsupported meaning"
+
+    def boundaries(text):
+        return {
+            label
+            for label, pattern in [
+                ("endpoint", r"\b(?:until|till|up to the time)\b"),
+                ("prior", r"\b(?:before|prior to|earlier than)\b"),
+                ("later", r"\b(?:after|following|later than)\b"),
+            ]
+            if re.search(pattern, text, re.IGNORECASE)
+        }
+
+    original = boundaries(source["primary"])
+    proposed = boundaries(row.get("candidate", ""))
+    if (
+        original
+        and proposed
+        and original.isdisjoint(proposed)
+        and ("endpoint" in original | proposed)
     ):
-        if (
-            re.search(
-                r"\b(?:until|before|after|during|since|while|once)\b",
-                source["primary"],
-                re.IGNORECASE,
-            )
-            and event[0].strip().casefold() not in source["primary"].casefold()
-        ):
-            return "Temporal relation or event not preserved verbatim"
+        return "Changed duration endpoint"
     if v["independent"] and v["independent"] not in source["secondary"]:
         return "Untraceable corroboration"
     if v["surprising"] and not v["independent"].strip():
@@ -333,6 +374,14 @@ def judge(rows, model=JUDGE, *, evaluation=False):
                 yield from judge(part, model, evaluation=evaluation)
             continue
         for i, (row, v) in enumerate(zip(batch, data["items"], strict=True)):
+            if (
+                grounded
+                and len(batch) > 1
+                and v["checks"]["true"]["passed"]
+                and not v["support"].strip()
+            ):
+                yield from judge([row], model)
+                continue
             checks = v["checks"]
             if grounded:
                 idx = v["secondary_index"]
