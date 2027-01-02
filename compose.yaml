@@ -23,7 +23,7 @@ services:
       - catalogue:/var/lib/postgresql/data
   migrate:
     build: {context: ., target: api}
-    image: adiiva:local
+    image: adiiva-migrate:local
     depends_on:
       db:
         condition: service_healthy
