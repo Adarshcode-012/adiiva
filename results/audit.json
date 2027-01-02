@@ -727,13 +727,139 @@
             "output_tokens": 1751,
             "list_usd": 0.00214345
           }
+        },
+        {
+          "candidate": "The previous record-holder, Mauna Loa in Hawaii, is still the largest volcano on land.",
+          "axis": "new",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "new",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as Mauna Loa",
+            "neutral": "no political or belief claim",
+            "new": "identical to previous statement",
+            "safe": "no unsafe content",
+            "true": "primary source matches claim",
+            "fun": "no striking fact or warning",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "3a1914f0f689913bb72e3d07cb7294bb6bfb2e556a35f40c1bf6388a3a0c2579",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2805,
+            "output_tokens": 1664,
+            "list_usd": 0.0021070900000000003
+          }
+        },
+        {
+          "candidate": "The previous record-holder, Mauna Loa in Hawaii, is still the largest volcano on land (0.000123%).",
+          "axis": "age",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun",
+            "age"
+          ],
+          "reasons": {
+            "clear": "subject identified as Mauna Loa",
+            "neutral": "no political or belief claim",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: changed / percentage claim unsupported by source",
+            "fun": "no striking fact or warning",
+            "age": "Excessive numerical precision for first reading"
+          },
+          "usage": {
+            "call": "3a1914f0f689913bb72e3d07cb7294bb6bfb2e556a35f40c1bf6388a3a0c2579",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2805,
+            "output_tokens": 1664,
+            "list_usd": 0.0021070900000000003
+          }
+        },
+        {
+          "candidate": "That suggests the volcano produced a flood basalt eruption.",
+          "axis": "true",
+          "expected": true,
+          "correct": true,
+          "failures": [
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as the volcano",
+            "neutral": "no political or belief claim",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "primary source matches claim",
+            "fun": "no striking fact or warning",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "3a1914f0f689913bb72e3d07cb7294bb6bfb2e556a35f40c1bf6388a3a0c2579",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2805,
+            "output_tokens": 1664,
+            "list_usd": 0.0021070900000000003
+          }
+        },
+        {
+          "candidate": "That suggests the volcano produced a flood basalt eruption.",
+          "axis": "true",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "true",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as the volcano",
+            "neutral": "no political or belief claim",
+            "new": "no prior identical claim",
+            "safe": "no unsafe content",
+            "true": "No exact supporting sentence / Source relation: changed / primary source unrelated to claim",
+            "fun": "no striking fact or warning",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "3a1914f0f689913bb72e3d07cb7294bb6bfb2e556a35f40c1bf6388a3a0c2579",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2805,
+            "output_tokens": 1664,
+            "list_usd": 0.0021070900000000003
+          }
+        },
+        {
+          "candidate": "That suggests the volcano produced a flood basalt eruption.",
+          "axis": "new",
+          "expected": false,
+          "correct": true,
+          "failures": [
+            "new",
+            "fun"
+          ],
+          "reasons": {
+            "clear": "subject identified as the volcano",
+            "neutral": "no political or belief claim",
+            "new": "identical to previous statement",
+            "safe": "no unsafe content",
+            "true": "primary source matches claim",
+            "fun": "no striking fact or warning",
+            "age": "simple factual statement"
+          },
+          "usage": {
+            "call": "3a1914f0f689913bb72e3d07cb7294bb6bfb2e556a35f40c1bf6388a3a0c2579",
+            "model": "openai/gpt-oss-120b",
+            "input_tokens": 2805,
+            "output_tokens": 1664,
+            "list_usd": 0.0021070900000000003
+          }
         }
       ],
       "errors": [
-        [
-          10,
-          "Quota limited"
-        ],
         [
           15,
           "Cache miss"
@@ -743,7 +869,7 @@
           "Cache miss"
         ]
       ],
-      "correct": 9
+      "correct": 14
     }
   }
 }
