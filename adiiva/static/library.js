@@ -36,13 +36,8 @@ const artwork = {
   Moon: "moon",
   Diwali: "diwali",
 };
-const categories = [
-  "Animals",
-  "Solar System",
-  "Geography",
-  "History",
-  "Festivals",
-];
+let visibleTopics = [];
+let topicRequest = 0;
 const form = el("controls");
 let download;
 function clearResult() {
@@ -76,7 +71,6 @@ function choose(topic) {
   } else form.requestSubmit();
 }
 function view(flag) {
-  if (flag === reviewer && el("topics").children.length) return;
   clearResult();
   reviewer = flag;
   el("reader").setAttribute("aria-pressed", !flag);
@@ -93,11 +87,30 @@ function view(flag) {
   el("hint").textContent = flag
     ? "Your token stays in this page."
     : "Demo readers last for this browser tab.";
+  loadTopics();
+}
+async function loadTopics() {
+  const request = ++topicRequest;
   el("topics").replaceChildren();
   el("more").replaceChildren();
-  const topics = flag
-    ? subjects
-    : [...new Set([...Object.keys(artwork), ...categories, ...subjects])];
+  el("surprise").disabled = true;
+  visibleTopics = [];
+  let topics = subjects;
+  if (!reviewer) {
+    const params = new URLSearchParams({band: el("band").value, safety: el("safety").value});
+    try {
+      const response = await api("topics?" + params);
+      if (request !== topicRequest) return;
+      visibleTopics = topics = response.topics;
+      el("surprise").disabled = !topics.length;
+      el("hint").textContent = topics.length
+        ? "Demo readers last for this browser tab."
+        : "No topics match these settings yet.";
+    } catch {
+      if (request === topicRequest) el("hint").textContent = "Topics unavailable. You can still search.";
+      return;
+    }
+  }
   for (const topic of topics) {
     const image = artwork[topic];
     const button = node("button", topic, image ? "tile" : "", el(image ? "topics" : "more"));
@@ -312,12 +325,17 @@ el("person").onchange = () => {
   el("avatar").textContent = el("person").value.slice(-1);
   el("avatar").classList.toggle("alt", el("person").selectedIndex === 1);
 };
-el("band").onchange = el("safety").onchange = clearResult;
+el("band").onchange = el("safety").onchange = () => {
+  clearResult();
+  loadTopics();
+};
 el("mode").onchange = () => {
   clearResult();
 };
 el("surprise").onclick = () => {
-  const choices = [...subjects, "Water", "Japan", "Giraffe"].filter((t) => t !== el("topic").value);
+  if (!visibleTopics.length) return;
+  const choices = visibleTopics.filter((t) => t !== el("topic").value);
+  if (!choices.length) choices.push(visibleTopics[0]);
   choose(choices[Math.floor(Math.random() * choices.length)]);
 };
 view(false);

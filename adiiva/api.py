@@ -268,6 +268,24 @@ def create_app(engine=None, token=None):
             jobs.enqueue(c, uuid4(), raw.strip(), "live")
         return {**reply, "state": "preparing", "retry_after": 5}
 
+    @app.get("/v1/topics")
+    def available_topics(
+        band: Literal["6-8", "9-12"] | None = None,
+        safety: Literal["strict", "standard"] = "standard",
+    ):
+        ages = {"6-8": [1, 3], "9-12": [2, 3], None: [1, 2, 3]}
+        with engine.connect() as c:
+            rows = c.exec_driver_sql(
+                """SELECT DISTINCT t.topic_id, s.label FROM topic_claims t
+                   JOIN claims c USING (claim_id)
+                   LEFT JOIN subjects s ON s.id=t.topic_id
+                   WHERE c.active AND (c.expires_at IS NULL OR c.expires_at>now())
+                   AND c.age_band=ANY(%s) AND c.risk<=%s""",
+                (ages[band], int(safety == "standard")),
+            )
+            names = {LABELS.get(key, label) for key, label in rows}
+        return {"topics": sorted(filter(None, names), key=str.casefold)}
+
     @app.post("/v1/fetch")
     def fetch(data: Fetch, request: Request):
         authorize(request, data.reader_id)

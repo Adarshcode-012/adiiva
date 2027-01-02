@@ -322,3 +322,20 @@ def test_private_discovery_and_reader_isolation(engine, monkeypatch):
             ).status_code
             == 403
         )
+
+
+def test_public_topic_list(api, engine):
+    def topics(**params):
+        reply = api.get("/v1/topics", params=params)
+        assert reply.status_code == 200
+        return set(reply.json()["topics"])
+
+    assert not topics()
+    _, claim = publish(api, engine)
+    assert topics() == {"Venus", "Solar System"}
+    assert topics(band="6-8", safety="strict") == topics()
+    assert api.get("/v1/topics?band=invalid").status_code == 422
+    assert api.post(
+        f"/v1/admin/claims/{claim}/withdraw", headers=headers(), json={"reason": "test"}
+    ).is_success
+    assert not topics()
