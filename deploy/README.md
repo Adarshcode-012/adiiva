@@ -1,6 +1,8 @@
 # Single-host deployment
 
-Status is unverified. No public endpoint is configured. Do not start resources on a paid plan.
+The Mumbai instance runs Ubuntu on t3.small with Standard CPU credits. AWS Budgets accepted a Zero spend budget. Check the notification subscription separately. The web ports are public and SSH is restricted to a single IPv4. No database port is open on the security group.
+
+This deployment uses the instance's automatically assigned public address. A stop and start can change it. If that happens, verify the new address and host key, repeat the startup command and update the published URL. Do not start resources on a paid plan.
 
 1. In AWS open Billing and Cost Management → Free Tier and Credits. Confirm the free plan, usable credit balance and expiry. Under Budgets → Create budget → Use a template → Zero spend budget, enter the notification email and create the budget. Check the subscription. An alert is not a spending cap.
 2. [Mumbai pricing snapshot](../results/aws-prices.txt) and [scenario](../results/submission.json) give $21.83 before credits per 730 hours for one Linux t3.small, a 20 GiB gp3 disk and one public IPv4. $100 covers about 4.58 months only if fully available and valid. Transfers, snapshots and excess CPU usage are excluded. Select Standard CPU credits. Check for existing resources first.
